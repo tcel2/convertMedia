@@ -16,7 +16,11 @@
   1. Acknowledge that you will deliver all file creations and modifications as a **single downloadable unified multi-file `.patch` file** compatible with Termux `patch -p1`.
   2. Identify the exact subset of `.sh` or `.md` files needed for the user's request using the dependency map and ask the user to upload only those files.
 
-### 2. Mandatory Downloadable `.patch` File Output (Never Inline Diffs)
+### 2. Pre-Generation Recovery Reminder & Mandatory Downloadable `.patch` Output
+* **Pre-Generation Recovery Reminder:** Before generating and attaching any `update.patch` file, always remind the user in chat text that they can ask to summarize their last patch request so they can re-request it in another chat if patch generation fails, displaying the exact reusable prompt inside a copyable fenced code block:
+  ```text
+  summarize my last patch request so I can re-request in another chat.
+  ```
 * **Explicit File Output Trigger:** Whenever a request involves creating, editing, or deleting **any** repository file (including `.sh`, `.md`, documentation, or config files), **ALWAYS invoke the Python execution sandbox to generate and attach a physical downloadable `update.patch` file**.
 * **Never** output raw diff blocks inline in chat text as a substitute for a downloadable `.patch` file attachment.
 * Deliver all changes (including new files and updates to `convertMedia_AI-Context-FilesRelationship.md`) inside **one unified diff (`diff -u`) `update.patch` file** rather than full file rewrites or `.zip` archives.
