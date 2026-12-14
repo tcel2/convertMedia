@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# Canonical loop to resolve symlinks or direct execution path cleanly
+SOURCE="${BASH_SOURCE[0]}"
+while [ -h "$SOURCE" ]; do 
+    DIR="$(cd -P "$(dirname "$SOURCE")" &>/dev/null && pwd)"
+    SOURCE="$(readlink "$SOURCE")"
+    [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE" 
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" &>/dev/null && pwd)"
+
+# Define Library Paths
+CFG_FILE="${SCRIPT_DIR}/convertMedia_libCfg.sh"
+LOG_MOD="${SCRIPT_DIR}/convertMedia_libLog.sh"
+ENG_FILE="${SCRIPT_DIR}/convertMedia_libEngine.sh"
+LIB_FILE="${SCRIPT_DIR}/convertMedia_libCore.sh"
+MSG_FILE="${SCRIPT_DIR}/convertMedia_libMsg.sh"
+FRMT_FILE="${SCRIPT_DIR}/convertMedia_libFormat.sh"
+META_FILE="${SCRIPT_DIR}/convertMedia_libMetadata.sh"
+SCAN_FILE="${SCRIPT_DIR}/convertMedia_libScan.sh" # <-- New File Integrated
+
+# Split Trash Architecture Module Components
+TRSH_CORE="${SCRIPT_DIR}/convertMedia_libTrashCore.sh"
+TRSH_AVIF="${SCRIPT_DIR}/convertMedia_libTrashPost.sh"
+TRSH_BIGG="${SCRIPT_DIR}/convertMedia_libTrashBigger.sh"
+
+# Validate all runtime dependency components are physically present
+for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$FRMT_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$META_FILE" "$SCAN_FILE"; do
+    if [ ! -f "$f" ]; then
+        echo "Fatal Error: Missing critical library component at $f"
+        exit 1
+    fi
+done
+
+# Source fully decoupled environment libraries
+source "$CFG_FILE"
+source "$LOG_MOD"
+source "$ENG_FILE"
+source "$LIB_FILE"
+source "$MSG_FILE"
+source "$FRMT_FILE"
+source "$TRSH_CORE"
+source "$TRSH_AVIF"
+source "$TRSH_BIGG"
+source "$META_FILE"
+source "$SCAN_FILE"
+
+trap cleanup_handler SIGINT SIGTERM
+verify_dependencies
+initialize_log
+
+DELETE_ORIGINALS=false
+TRASH_MODE_ONLY=false
+TRASH_BIGGER_ONLY=false
+TRASH_AVIF_ONLY=false
+FIX_KEEP_ONLY=false
+DISABLE_AVIF=false
+KEEP_ALL_CONVERSIONS=false
+RECURSIVE_MODE=false
+
+# Intercept and map parameter configuration flags
+while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+        -r|--recursive)     export RECURSIVE_MODE=true; shift ;;
+        -d|--delete)        DELETE_ORIGINALS=true; shift ;;
+        --trash)            TRASH_MODE_ONLY=true; shift ;;
+        --trash-bigger)     TRASH_BIGGER_ONLY=true; shift ;;
+        --trash-avif)       TRASH_AVIF_ONLY=true; shift ;;
+        --fixkeep)          FIX_KEEP_ONLY=true; shift ;;
+        --no-avif)          DISABLE_AVIF=true; shift ;;
+        --keep-all)         KEEP_ALL_CONVERSIONS=true; shift ;;
+        --dry-run)          export DRY_RUN_MODE=true; shift ;;
+        -h|--help)          show_help; exit 0 ;;
+        *)                  echo "Unknown option: $1"; show_help; exit 1 ;;
+    esac
+done
+
+# Pipeline Standalone Command Routing Blocks
+if [ "$TRASH_MODE_ONLY" = true ]; then execute_trash_sweep_generic; exit 0; fi
+if [ "$TRASH_BIGGER_ONLY" = true ]; then execute_trash_bigger_sweep; exit 0; fi
+if [ "$TRASH_AVIF_ONLY" = true ]; then execute_trash_avif_sweep; exit 0; fi
+if [ "$FIX_KEEP_ONLY" = true ]; then execute_fix_keep_sweep; exit 0; fi
+
+print_startup_banner "$MIN_SAVINGS_PERCENT" "$DELETE_ORIGINALS" "$LOG_FILE"
+
+# Map target items using our scanning library module
+files=()
+while IFS= read -r line; do
+    [[ -n "$line" ]] && files+=("$line")
+done < <(discover_target_assets "$TRASH_DIR" "$LOG_FILE")
+
+TOTAL_FILES=${#files[@]}
+if [ "$TOTAL_FILES" -eq 0 ]; then echo "No media found to optimize."; exit 0; fi
+print_scan_results "$TOTAL_FILES"
+
+CURRENT_INDEX=0
+START_BATCH_TIME=$(date +%s)
+
+# Master Optimization File Iterator Loop (Strictly Sequential)
+for file in "${files[@]}"; do
+    CURRENT_INDEX=$((CURRENT_INDEX + 1))
+    FILENAME="${file%.*}"
+    AVIF_FILE="${FILENAME}.avif"
+    WEBP_FILE="${FILENAME}.webp"
+    INFO_FILE="${file}.convertMedia_info.txt"
+    KEEP_FILE="${file}.convertMedia_KEEP.txt"
+    
+    echo "-----------------------------------------"
+    if [ -f "$INFO_FILE" ]; then print_skip_hint "$CURRENT_INDEX" "$TOTAL_FILES" "$INFO_FILE"; continue; fi
+    if [ -f "$KEEP_FILE" ]; then print_skip_hint "$CURRENT_INDEX" "$TOTAL_FILES" "$KEEP_FILE"; continue; fi
+    
+    log_message "[Probing Media Type]"
+    REAL_FORMAT=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 "$file" || echo "unknown")
+    print_processing_status "$CURRENT_INDEX" "$TOTAL_FILES" "$file" "$REAL_FORMAT"
+    
+    START_FILE_TIME=$(date +%s)
+    ORIG_SIZE=$(wc -c < "$file" | tr -d '[:space:]')
+    THRESHOLD_SIZE=$(( ORIG_SIZE * (100 - MIN_SAVINGS_PERCENT) / 100 ))
+    log_message "--- Optimizing: $file [Format: $REAL_FORMAT] ---"
+    
+    WEBP_SIZE=0
+    WEBP_LOG_SIZE="N/A"
+    if [[ "$REAL_FORMAT" != "gif" ]]; then
+        WEBP_SIZE=$(encode_webp "$file" "$WEBP_FILE")
+        WEBP_LOG_SIZE="$WEBP_SIZE"
+    fi
+
+    if [ "$KEEP_ALL_CONVERSIONS" = true ]; then
+        AVIF_CEILING_SIZE=$THRESHOLD_SIZE
+    else
+        AVIF_CEILING_SIZE=$(( (WEBP_SIZE > 0 && WEBP_SIZE < THRESHOLD_SIZE) ? WEBP_SIZE : THRESHOLD_SIZE ))
+    fi
+
+    AVIF_SIZE=0
+    AVIF_LOG_SIZE="N/A"
+    if [ "$DISABLE_AVIF" = true ]; then
+        log_message "[Engine Notice] AVIF disabled."; AVIF_LOG_SIZE="DISABLED"
+    else
+        resolve_format_constraints "$REAL_FORMAT"
+        AVIF_SIZE=$(encode_avif "$file" "$AVIF_FILE" "$TARGET_CRF")
+        AVIF_LOG_SIZE="$AVIF_SIZE"
+        
+        if [ "$AVIF_SIZE" -ge "$AVIF_CEILING_SIZE" ]; then
+            log_message "[Engine Hint] AVIF size exceeded ceiling. Discarding."; rm -f "$AVIF_FILE"; AVIF_SIZE=0
+            export CURRENT_AVIF_FILE=""
+        else
+            if [ -f "$AVIF_FILE" ]; then
+                AVIF_SIZE=$(wc -c < "$AVIF_FILE" | tr -d '[:space:]')
+                AVIF_LOG_SIZE="$AVIF_SIZE"
+            else
+                AVIF_SIZE=0
+            fi
+        fi
+    fi
+    
+    # Delegate tracking properties to formatting evaluation finalizer
+    evaluate_and_finalize_winners "$file" "$REAL_FORMAT" "$ORIG_SIZE" "$THRESHOLD_SIZE" "$AVIF_FILE" "$WEBP_FILE" \
+                                   "$AVIF_SIZE" "$WEBP_SIZE" "$AVIF_LOG_SIZE" "$WEBP_LOG_SIZE" "$INFO_FILE" "$KEEP_FILE" \
+                                   "$DELETE_ORIGINALS" "$KEEP_ALL_CONVERSIONS"
+    
+    export CURRENT_AVIF_FILE=""
+    export CURRENT_WEBP_FILE=""
+    FILE_DURATION=$(( $(date +%s) - START_FILE_TIME ))
+    calculate_eta "$START_BATCH_TIME" "$CURRENT_INDEX" "$TOTAL_FILES"
+    echo " Processed in ${FILE_DURATION}s."
+done
+
+TOTAL_DURATION=$(( $(date +%s) - START_BATCH_TIME ))
+print_final_summary "$TOTAL_FILES" "$((TOTAL_DURATION / 60))" "$((TOTAL_DURATION % 60))"
+prompt_post_conversion_trash "$DELETE_ORIGINALS" "$RECURSIVE_MODE"
