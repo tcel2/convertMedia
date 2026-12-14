@@ -7,6 +7,7 @@
 
 ## Interaction Mode: Questions vs. File Edits
 * **Question-Only Queries:** Whenever the user asks a question (e.g., asking why something happens, how a function works, or requesting an analysis/diagnosis), **only explain**. Do **not** generate patches, propose code edits, or modify files until the user explicitly confirms or asks to apply a fix.
+* **"Download Link" Request Translation:** Whenever the user asks for a "download link" (or a link to a file), treat it strictly as an explicit request for a **downloadable file attachment (`update.patch`)** (never a URL or inline code block), and explicitly inform the user in your response that you are translating their link request into a downloadable file attachment before generating and attaching it.
 
 ## Mandatory AI Workflow for All File Creations & Edits
 
