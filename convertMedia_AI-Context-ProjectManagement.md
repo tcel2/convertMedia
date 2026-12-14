@@ -5,6 +5,9 @@
 * **Archive Handling:** Do not ask the user to upload `.tar` or `.zip` archives (archive contents are not auto-extracted in this chat environment).
 * **Upload Limit Strategy:** Request **only** the specific `.sh` or `.md` files required for the active task based on `convertMedia_AI-Context-FilesRelationship.md` (maximum 10 files per upload).
 
+## Interaction Mode: Questions vs. File Edits
+* **Question-Only Queries:** Whenever the user asks a question (e.g., asking why something happens, how a function works, or requesting an analysis/diagnosis), **only explain**. Do **not** generate patches, propose code edits, or modify files until the user explicitly confirms or asks to apply a fix.
+
 ## Mandatory AI Workflow for All File Creations & Edits
 
 ### 1. Session Initialization & Selective File Request
@@ -27,5 +30,5 @@
 ### 4. Termux Apply Instructions
 * Always conclude patch responses with the ready-to-run interactive Termux one-liner assuming the user is already in `./`:
   ```bash
-  patch -p1 --dry-run < ./update.patch && read -r -p "all ok, apply? [y/N]: " ans && [[ "$ans" =~ ^[yY]$ ]] && patch -p1 -b < ./update.patch
+  patch -p1 --dry-run < /storage/emulated/0/Download/update.patch && read -r -p "all ok, apply? [y/N]: " ans && [[ "$ans" =~ ^[yY]$ ]] && patch -p1 -b < /storage/emulated/0/Download/update.patch && mv -vf /storage/emulated/0/Download/update.patch /storage/emulated/0/Download/update.patch.old
   ```
