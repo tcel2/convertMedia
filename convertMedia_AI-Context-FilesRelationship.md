@@ -12,6 +12,7 @@
 | `LICENSE-APACHE-2.0.txt` | Full Apache License 2.0 legal text | None | None |
 | `convertMedia_AI-NextTask_TODO.txt` | Scratchpad file for pasting the `"summarize my last patch request so I can re-request in another chat."` recovery summary when continuing a task in a new chat | None | None |
 | `AI-Context_promptAddon-percentRemaining.txt` | Cross-project AI prompt addon instructing the assistant to append a conservative remaining chat capacity estimate at the end of every response | None | None |
+| `tmp_generateUpdatePatch.py` | Scratchpad/runner script for pasting the sandbox Python patch generator when no direct file download link is rendered | Standalone Python script (`update.patch` generator) | None |
 | `wrapper_at_temux_home_bin/convertMedia.sh` | Termux `$HOME/bin` `PATH` wrapper forwarding CLI arguments to the repository's `convertMedia.sh` | `exec bash /storage/emulated/0/DriveSyncFiles/bin/convertMedia/convertMedia.sh "$@"` | `convertMedia.sh` |
 | `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, `.trash/` archival) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | None |
 | `termux-patch-handler.sh` | Untested/draft Termux URL-or-file multi-project patch dispatcher (currently disabled via early `exit`) | Standalone draft CLI script | None |

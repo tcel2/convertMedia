@@ -31,7 +31,8 @@
   summarize my last patch request so I can re-request in another chat.
   ```
 * **Explicit File Output Trigger:** Whenever a request involves creating, editing, or deleting **any** repository file (including `.sh`, `.md`, documentation, or config files), **ALWAYS invoke the Python execution sandbox to generate and attach a physical downloadable `update.patch` file**.
-* **Never** output raw diff blocks inline in chat text as a substitute for a downloadable `.patch` file attachment.
+* **Sandbox Fallback Notice & Runner Script:** Whenever reporting that `update.patch` has been generated (e.g., *"I have generated `update.patch`"*), always append `(or run python3 tmp_generateUpdatePatch.py with the code at the end)` and include the self-contained Python generator script at the end of the response so the user can materialize `update.patch` locally if the chat UI does not render a direct file download link.
+* **Never** output raw diff blocks inline in chat text as a substitute for a downloadable `.patch` file attachment or the `tmp_generateUpdatePatch.py` Python generator fallback.
 * Deliver each step's changes inside **one unified diff (`diff -u`) `update.patch` file** rather than full file rewrites or `.zip` archives.
 * Use standard `a/<filename>` and `b/<filename>` headers (and `--- /dev/null` when creating new files) so `patch -p1` works out of the box.
 
