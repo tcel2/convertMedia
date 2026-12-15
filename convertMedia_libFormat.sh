@@ -40,142 +40,46 @@ evaluate_and_finalize_winners() {
         fi
     fi
 
-    # Target path for renamed original winner
     local ext="${file##*.}"
     local base="${file%.*}"
     local renamed_file="${base}_cvMkeepBest.${ext}"
 
-    # Handle GIF optimization path separately
     if [[ "$real_format" == "gif" ]]; then
         if [ "$avif_size" -gt 0 ] && [ "$avif_size" -le "$threshold_size" ]; then
-            apply_conversion_metadata "$file" "$final_avif_target" "$metadata_note"
-            
-            touch -r "$file" "$final_avif_target"
-            write_transaction_info "$info_file" "$file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "AVIF"
-            touch -r "$file" "$info_file"
-            if [ "$delete_originals" = true ]; then rm -f "$file"; fi
-            print_winner_msg "AVIF" "$avif_size" "$delete_originals"
+            finalize_single_winner "$file" "$final_avif_target" "" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "AVIF" "$avif_size" "$delete_originals"
         else
-            write_transaction_info "$keep_file" "$file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "ORIGINAL"
-            touch -r "$file" "$keep_file"
-            if [ -f "$final_avif_target" ]; then rm -f "$final_avif_target"; fi
-            
-            # Rename original on the fly
-            if [ -f "$file" ]; then
-                mv "$file" "$renamed_file"
-                # Keep ledger updated with new location
-                write_transaction_info "$keep_file" "$renamed_file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "ORIGINAL"
-                touch -r "$renamed_file" "$keep_file"
-            fi
-            print_original_winner_msg "$MIN_SAVINGS_PERCENT" "$keep_file"
+            finalize_original_winner "$file" "$renamed_file" "$final_avif_target" "" "$keep_file"                                      "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"
+        fi
+        return
+    fi
+
+    local avif_valid=false
+    local webp_valid=false
+
+    if [ "$avif_size" -gt 0 ] && [ "$avif_size" -le "$threshold_size" ] && [ -f "$final_avif_target" ]; then
+        avif_valid=true
+    fi
+    if [ "$webp_size" -gt 0 ] && [ "$webp_size" -le "$threshold_size" ] && [ -f "$webp_file" ]; then
+        webp_valid=true
+    fi
+
+    if [ "$keep_all_conversions" = true ]; then
+        if [ "$avif_valid" = true ] && [ "$webp_valid" = true ]; then
+            finalize_dual_winners "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                   "$real_format" "$orig_size" "$avif_size" "$webp_size"                                   "$avif_log_size" "$webp_log_size" "$delete_originals"
+        elif [ "$avif_valid" = true ]; then
+            finalize_single_winner "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "0"                                    "AVIF" "$avif_size" "$delete_originals"
+        elif [ "$webp_valid" = true ]; then
+            finalize_single_winner "$file" "$webp_file" "$final_avif_target" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "0" "$webp_log_size"                                    "WebP" "$webp_size" "$delete_originals"
+        else
+            finalize_original_winner "$file" "$renamed_file" "$final_avif_target" "$webp_file" "$keep_file"                                      "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"
         fi
     else
-        # Determine separate validities against threshold targets
-        local avif_valid=false
-        local webp_valid=false
-
-        if [ "$avif_size" -gt 0 ] && [ "$avif_size" -le "$threshold_size" ] && [ -f "$final_avif_target" ]; then
-            avif_valid=true
-        fi
-        if [ "$webp_size" -gt 0 ] && [ "$webp_size" -le "$threshold_size" ] && [ -f "$webp_file" ]; then
-            webp_valid=true
-        fi
-
-        # --- OPTION 1: Keep All Mode ---
-        if [ "$keep_all_conversions" = true ]; then
-            if [ "$avif_valid" = true ] && [ "$webp_valid" = true ]; then
-                apply_conversion_metadata "$file" "$final_avif_target" "$metadata_note"
-                apply_conversion_metadata "$file" "$webp_file" "$metadata_note"
-                
-                if ! validate_metadata_stamp "$final_avif_target" || ! validate_metadata_stamp "$webp_file"; then
-                    log_message "[Metadata Notice] Metadata verification failed or was skipped by host wrapper container restrictions."
-                fi
-
-                touch -r "$file" "$final_avif_target"
-                touch -r "$file" "$webp_file"
-                write_transaction_info "$info_file" "$file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "BOTH_AVIF_WEBP"
-                touch -r "$file" "$info_file"
-                if [ "$delete_originals" = true ]; then rm -f "$file"; fi
-                print_winner_msg "AVIF and WebP" "AVIF: $avif_size / WebP: $webp_size" "$delete_originals"
-            
-            elif [ "$avif_valid" = true ]; then
-                if [ -f "$webp_file" ]; then rm -f "$webp_file"; fi
-                apply_conversion_metadata "$file" "$final_avif_target" "$metadata_note"
-                touch -r "$file" "$final_avif_target"
-                write_transaction_info "$info_file" "$file" "$real_format" "$orig_size" "$avif_log_size" "0" "AVIF"
-                touch -r "$file" "$info_file"
-                if [ "$delete_originals" = true ]; then rm -f "$file"; fi
-                print_winner_msg "AVIF" "$avif_size" "$delete_originals"
-            
-            elif [ "$webp_valid" = true ]; then
-                if [ -f "$final_avif_target" ]; then rm -f "$final_avif_target"; fi
-                apply_conversion_metadata "$file" "$webp_file" "$metadata_note"
-                touch -r "$file" "$webp_file"
-                write_transaction_info "$info_file" "$file" "$real_format" "$orig_size" "0" "$webp_log_size" "WebP"
-                touch -r "$file" "$info_file"
-                if [ "$delete_originals" = true ]; then rm -f "$file"; fi
-                print_winner_msg "WebP" "$webp_size" "$delete_originals"
-            
-            else
-                write_transaction_info "$keep_file" "$file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "ORIGINAL"
-                touch -r "$file" "$keep_file"
-                if [ -f "$final_avif_target" ]; then rm -f "$final_avif_target"; fi
-                if [ -f "$webp_file" ]; then rm -f "$webp_file"; fi
-                
-                # Rename original on the fly
-                if [ -f "$file" ]; then
-                    mv "$file" "$renamed_file"
-                    write_transaction_info "$keep_file" "$renamed_file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "ORIGINAL"
-                    touch -r "$renamed_file" "$keep_file"
-                fi
-                print_original_winner_msg "$MIN_SAVINGS_PERCENT" "$keep_file"
-            fi
-
-        # --- OPTION 2: Standard Dual Competitive Mode (Keep Best Variant) ---
+        if [ "$avif_valid" = true ] && { [ "$webp_valid" = false ] || [ "$avif_size" -le "$webp_size" ]; }; then
+            finalize_single_winner "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "AVIF" "$avif_size" "$delete_originals"
+        elif [ "$webp_valid" = true ]; then
+            finalize_single_winner "$file" "$webp_file" "$final_avif_target" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "WebP" "$webp_size" "$delete_originals"
         else
-            local best_new_size=0
-            local best_new_format="ORIGINAL"
-
-            if [ "$avif_valid" = true ] && { [ "$webp_valid" = false ] || [ "$avif_size" -le "$webp_size" ]; }; then
-                best_new_size=$avif_size
-                best_new_format="AVIF"
-            elif [ "$webp_valid" = true ]; then
-                best_new_size=$webp_size
-                best_new_format="WebP"
-            fi
-            
-            if [ "$best_new_size" -gt 0 ]; then
-                if [ "$best_new_format" == "AVIF" ]; then
-                    if [ -f "$webp_file" ]; then rm -f "$webp_file"; fi
-                    apply_conversion_metadata "$file" "$final_avif_target" "$metadata_note"
-                    touch -r "$file" "$final_avif_target"
-                    write_transaction_info "$info_file" "$file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "AVIF"
-                    touch -r "$file" "$info_file"
-                    if [ "$delete_originals" = true ]; then rm -f "$file"; fi
-                    print_winner_msg "AVIF" "$avif_size" "$delete_originals"
-                else
-                    if [ -f "$final_avif_target" ]; then rm -f "$final_avif_target"; fi
-                    apply_conversion_metadata "$file" "$webp_file" "$metadata_note"
-                    touch -r "$file" "$webp_file"
-                    write_transaction_info "$info_file" "$file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "WebP"
-                    touch -r "$file" "$info_file"
-                    if [ "$delete_originals" = true ]; then rm -f "$file"; fi
-                    print_winner_msg "WebP" "$webp_size" "$delete_originals"
-                fi
-            else
-                write_transaction_info "$keep_file" "$file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "ORIGINAL"
-                touch -r "$file" "$keep_file"
-                if [ -f "$final_avif_target" ]; then rm -f "$final_avif_target"; fi
-                if [ -f "$webp_file" ]; then rm -f "$webp_file"; fi
-                
-                # Rename original on the fly
-                if [ -f "$file" ]; then
-                    mv "$file" "$renamed_file"
-                    write_transaction_info "$keep_file" "$renamed_file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "ORIGINAL"
-                    touch -r "$renamed_file" "$keep_file"
-                fi
-                print_original_winner_msg "$MIN_SAVINGS_PERCENT" "$keep_file"
-            fi
+            finalize_original_winner "$file" "$renamed_file" "$final_avif_target" "$webp_file" "$keep_file"                                      "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"
         fi
     fi
 }

@@ -18,6 +18,7 @@ ENG_FILE="${SCRIPT_DIR}/convertMedia_libEngine.sh"
 LIB_FILE="${SCRIPT_DIR}/convertMedia_libCore.sh"
 MSG_FILE="${SCRIPT_DIR}/convertMedia_libMsg.sh"
 FRMT_FILE="${SCRIPT_DIR}/convertMedia_libFormat.sh"
+FINL_FILE="${SCRIPT_DIR}/convertMedia_libFinalize.sh"
 META_FILE="${SCRIPT_DIR}/convertMedia_libMetadata.sh"
 SCAN_FILE="${SCRIPT_DIR}/convertMedia_libScan.sh" # <-- New File Integrated
 
@@ -25,9 +26,10 @@ SCAN_FILE="${SCRIPT_DIR}/convertMedia_libScan.sh" # <-- New File Integrated
 TRSH_CORE="${SCRIPT_DIR}/convertMedia_libTrashCore.sh"
 TRSH_AVIF="${SCRIPT_DIR}/convertMedia_libTrashPost.sh"
 TRSH_BIGG="${SCRIPT_DIR}/convertMedia_libTrashBigger.sh"
+FIXK_FILE="${SCRIPT_DIR}/convertMedia_libFixKeep.sh"
 
 # Validate all runtime dependency components are physically present
-for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$FRMT_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$META_FILE" "$SCAN_FILE"; do
+for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$FRMT_FILE" "$FINL_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$FIXK_FILE" "$META_FILE" "$SCAN_FILE"; do
     if [ ! -f "$f" ]; then
         echo "Fatal Error: Missing critical library component at $f"
         exit 1
@@ -41,9 +43,11 @@ source "$ENG_FILE"
 source "$LIB_FILE"
 source "$MSG_FILE"
 source "$FRMT_FILE"
+source "$FINL_FILE"
 source "$TRSH_CORE"
 source "$TRSH_AVIF"
 source "$TRSH_BIGG"
+source "$FIXK_FILE"
 source "$META_FILE"
 source "$SCAN_FILE"
 
