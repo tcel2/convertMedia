@@ -50,10 +50,7 @@ bash ./convertMedia.sh [options]
 
 ```bash
 # Default: checks ./update.patch first, or moves it from /storage/emulated/0/Download/update.patch
-bash ./patch_self.sh
-
-# Or invoke through convertMedia.sh from any working directory:
-bash /path/to/convertMedia.sh --patch-self
+convertMedia.sh --patch-self #bash ./patch_self.sh
 
 # Override inbox directory or patch filename:
 bash ./patch_self.sh --source-dir ~/downloads --name fix.patch

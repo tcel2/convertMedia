@@ -41,7 +41,7 @@
   3. Run `bash -n` (if `bash` is available) or syntax validation on all patched `.sh` files.
 
 ### 5. Termux Apply Instructions
-* Always conclude patch responses with the ready-to-run command using `bash ./patch_self.sh` (or `bash ./convertMedia.sh --patch-self`) assuming the user is already in `./`:
+* Always conclude patch responses with the ready-to-run command `convertMedia.sh --patch-self #bash ./patch_self.sh` (invocable from any directory via the `~/bin` PATH wrapper, with the project-root fallback commented):
   ```bash
-  bash ./patch_self.sh
+  convertMedia.sh --patch-self #bash ./patch_self.sh
   ```

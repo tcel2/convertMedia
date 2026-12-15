@@ -16,10 +16,10 @@
 #   3. Offers an immediate prompt to discard/trash the patch before inspecting.
 #   4. Normalizes CRLF line endings, lists target files, and runs `patch --dry-run`.
 #   5. Leaves the patch untouched in the project folder if you decline applying,
-#      archives applied patches as `<name>.old`, and quarantines conflicting
-#      patches as `<name>.fail`.
-#   6. Validates all `.sh` files in the project with `bash -n` and optionally
-#      cleans up `.orig` backup files.
+#      archives applied patches as `<name>.old` in `.trash/`, and quarantines
+#      conflicting patches as `<name>.fail` in `.trash/`.
+#   6. Validates all `.sh` files in the project with `bash -n` and automatically
+#      moves `.orig` backup and related patch artifact files into `.trash/`.
 #
 # Usage:
 #   bash ./patch_self.sh [options] [custom_patch_path]
@@ -46,6 +46,7 @@ while [ -h "$SOURCE" ]; do
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" &>/dev/null && pwd)"
 PROJECT_NAME="$(basename "$SCRIPT_DIR")"
+TRASH_DIR="${SCRIPT_DIR}/.trash"
 
 # Configurable Defaults (can be overridden via env vars or CLI flags)
 PATCH_SOURCE_DIR="${PATCH_SOURCE_DIR:-/storage/emulated/0/Download}"
@@ -107,25 +108,50 @@ print_header() {
     echo ""
 }
 
+move_to_trash() {
+    local src_file="$1"
+    local override_name="${2:-}"
+    [ -e "$src_file" ] || return 0
+
+    mkdir -p "$TRASH_DIR"
+    local base_name
+    base_name="${override_name:-$(basename "$src_file")}"
+    local dest_file="${TRASH_DIR}/${base_name}"
+
+    if [ -e "$dest_file" ]; then
+        local stamp
+        stamp="$(date +%Y%m%d_%H%M%S)"
+        dest_file="${TRASH_DIR}/${base_name}.${stamp}"
+    fi
+
+    echo "trash: $(basename "$src_file")"
+    mv -f "$src_file" "$dest_file"
+}
+
 cleanup_backup_files() {
-    local backups=()
-    mapfile -d '' backups < <(find "$SCRIPT_DIR" -maxdepth 2 -type f -name "*${BACKUP_SUFFIX}" -print0)
-    if [ "${#backups[@]}" -gt 0 ]; then
+    local artifacts=()
+    mapfile -d '' artifacts < <(
+        find "$SCRIPT_DIR" -maxdepth 2 \
+            -path "$TRASH_DIR" -prune -o \
+            -type f \( -name "*${BACKUP_SUFFIX}" -o -name "*.rej" -o -name "*.old" -o -name "*.fail" -o -name "*.trashed" \) \
+            -print0
+    )
+    if [ "${#artifacts[@]}" -gt 0 ]; then
         echo ""
-        read -r -p "Clean up ${#backups[@]} backup (*${BACKUP_SUFFIX}) file(s)? [y/N]: " clean_ans
-        if [[ "$clean_ans" =~ ^[yY]$ ]]; then
-            for b in "${backups[@]}"; do
-                rm -vf "$b"
-            done
-        else
-            echo -e "${C_DIM}Keeping backup files in place.${C_RESET}"
-        fi
+        echo -e "${C_CYAN}[Trash]${C_RESET} Moving ${#artifacts[@]} backup/patch artifact(s) to ${TRASH_DIR}..."
+        for item in "${artifacts[@]}"; do
+            move_to_trash "$item"
+        done
     fi
 }
 
 syntax_check_scripts() {
     local sh_files=()
-    mapfile -d '' sh_files < <(find "$SCRIPT_DIR" -maxdepth 2 -type f -name "*.sh" -print0)
+    mapfile -d '' sh_files < <(
+        find "$SCRIPT_DIR" -maxdepth 2 \
+            -path "$TRASH_DIR" -prune -o \
+            -type f -name "*.sh" -print0
+    )
     if [ "${#sh_files[@]}" -eq 0 ]; then
         return 0
     fi
@@ -191,11 +217,12 @@ echo -e "Active Patch : ${C_BOLD}${ACTIVE_PATCH_FILE}${C_RESET} (${PATCH_SIZE} b
 echo ""
 
 # Option at the very beginning to discard/trash the patch file immediately
-read -r -p "Discard/trash this patch file right now before checking? [y/N]: " trash_now
+read -t 3 -n 1 -r -p "Discard/trash this patch file right now before checking? (3s) [y/N]: " trash_now || true
+
 if [[ "$trash_now" =~ ^[yY]$ ]]; then
     echo ""
-    mv -vf "$ACTIVE_PATCH_FILE" "${ACTIVE_PATCH_FILE}.trashed"
-    echo -e "${C_YELLOW}[Discarded]${C_RESET} Patch moved to ${ACTIVE_PATCH_FILE}.trashed"
+    move_to_trash "$ACTIVE_PATCH_FILE" "$(basename "$ACTIVE_PATCH_FILE").trashed"
+    echo -e "${C_YELLOW}[Discarded]${C_RESET} Patch moved to ${TRASH_DIR}/$(basename "$ACTIVE_PATCH_FILE").trashed"
     echo ""
     exit 0
 fi
@@ -218,12 +245,12 @@ if patch -p1 --dry-run < "$ACTIVE_PATCH_FILE"; then
     echo -e "${C_DIM}--------------------------------------------------${C_RESET}"
     echo -e "${C_GREEN}[SUCCESS]${C_RESET} Dry-run passed cleanly with zero conflicts."
     echo ""
-    read -r -p "Apply this patch now? [y/N]: " apply_ans
+    read -n 1 -r -p "Apply this patch now? [y/N]: " apply_ans
     echo ""
     if [[ "$apply_ans" =~ ^[yY]$ ]]; then
         if patch -p1 -b -z "$BACKUP_SUFFIX" < "$ACTIVE_PATCH_FILE"; then
             chmod +x "${SCRIPT_DIR}"/*.sh 2>/dev/null || true
-            mv -vf "$ACTIVE_PATCH_FILE" "${ACTIVE_PATCH_FILE}.old"
+            move_to_trash "$ACTIVE_PATCH_FILE" "$(basename "$ACTIVE_PATCH_FILE").old"
             syntax_check_scripts
             cleanup_backup_files
             echo ""
@@ -232,7 +259,8 @@ if patch -p1 --dry-run < "$ACTIVE_PATCH_FILE"; then
             echo -e "${C_GREEN}==================================================${C_RESET}"
             echo ""
         else
-            echo -e "${C_RED}[ERROR]${C_RESET} Patch application failed mid-way! Check *${BACKUP_SUFFIX} files."
+            echo -e "${C_RED}[ERROR]${C_RESET} Patch application failed mid-way! Moving backup/reject artifacts to ${TRASH_DIR}..."
+            cleanup_backup_files
             exit 1
         fi
     else
@@ -244,8 +272,9 @@ else
     echo -e "${C_DIM}--------------------------------------------------${C_RESET}"
     echo -e "${C_RED}[FAILED]${C_RESET} Dry-run detected conflicts or mismatched context!"
     echo ""
-    mv -vf "$ACTIVE_PATCH_FILE" "${ACTIVE_PATCH_FILE}.fail"
-    echo -e "${C_RED}Patch quarantined as:${C_RESET} ${ACTIVE_PATCH_FILE}.fail"
+    move_to_trash "$ACTIVE_PATCH_FILE" "$(basename "$ACTIVE_PATCH_FILE").fail"
+    cleanup_backup_files
+    echo -e "${C_RED}Patch quarantined in:${C_RESET} ${TRASH_DIR}/$(basename "$ACTIVE_PATCH_FILE").fail"
     echo ""
     exit 1
 fi

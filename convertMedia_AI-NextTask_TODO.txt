@@ -1,9 +1,0 @@
-Please implement the following updates for convertMedia as a single downloadable update.patch file (no inline diffs):
-
-1. Lossless Metadata Extraction, Embedding & Sidecar Lifecycle:
-• Pre-Conversion JSON Extraction: Before converting, extract all non-thumbnail metadata from the source image into <base>_metadata.json using exiftool with -G1 group prefixes (EXIF:, XMP:, IPTC:, MakerNotes:, etc.) so every tag retains its origin group. Strip all embedded binary thumbnails/previews (ThumbnailImage, PreviewImage, JpgFromRaw, OtherImage) to keep payloads small.
-• Convert & Inject: Convert the image (AVIF/WebP), copy native supported tags normally, and encapsulate the compact single-line metadata JSON (alongside the convertMedia stamp) inside XMP:Description wrapped in a deterministic start/end envelope (e.g., [convertMedia:meta:v1|...]...[/convertMedia:meta]) so no unsupported tags are lost.
-• Order- & Whitespace-Proof Validation: Validate metadata on read-back by checking the start/end envelope markers (catching silent truncation) and JSON structural validity—never relying on exact character-for-character, newline, or key-order matching.
-• Sidecar Lifecycle (_metadata.json vs. _keep.json):
-• If verified: Keep <converted>_metadata.json on disk as trash-eligible so --trash (and --trash-bigger / --trash-avif sweeps) move/clean it alongside the original file and .convertMedia_info.txt.
-• If write/verification fails: Rename the JSON to <converted>_keep.json so --trash ignores and preserves it permanently beside the converted image for future re-application.
