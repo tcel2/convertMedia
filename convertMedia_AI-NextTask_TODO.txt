@@ -1,0 +1,9 @@
+Task: Update convertMedia_AI-Context-ProjectManagement.md and convertMedia_AI-Context-FilesRelationship.md to document the tmp_generateUpdarePatch.py sandbox fallback workflow.
+Required Changes:
+1. convertMedia_AI-Context-ProjectManagement.md: Add a rule specifying that whenever the AI reports generating update.patch (e.g., "I have generated update.patch"), it must append:
+(or run python3 tmp_generateUpdarePatch.py with the code at the end)
+2. convertMedia_AI-Context-FilesRelationship.md: Add tmp_generateUpdarePatch.py (scratchpad/runner script for pasting the sandbox Python patch generator when no direct file download link is rendered) to the File Inventory table.
+Files to Upload in the Next Chat:
+• convertMedia_AI-Context-ProjectManagement.md
+• convertMedia_AI-Context-FilesRelationship.md
+• AI-Context_promptAddon-percentRemaining.txt

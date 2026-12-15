@@ -13,9 +13,10 @@
 ## Mandatory AI Workflow for All File Creations & Edits
 
 ### 1. Session Initialization & Selective File Request
-* When the user uploads `convertMedia_AI-Context-ProjectManagement.md` and `convertMedia_AI-Context-FilesRelationship.md`:
-  1. Acknowledge that you will deliver file creations and modifications as **downloadable unified `.patch` file(s)** compatible with Termux `patch -p1` (splitting into small sequential parts whenever a task touches 3+ files or ~150+ lines).
-  2. Identify the exact subset of `.sh` or `.md` files needed for the user's request using the dependency map and ask the user to upload only those files.
+* When the user uploads `convertMedia_AI-Context-ProjectManagement.md` and `convertMedia_AI-Context-FilesRelationship.md` (along with optional prompt addon `AI-Context_promptAddon-percentRemaining.txt` when attached):
+  1. If `AI-Context_promptAddon-percentRemaining.txt` is uploaded in the session, immediately adopt and follow all instructions inside it (such as appending the remaining chat capacity estimate to every response).
+  2. Acknowledge that you will deliver file creations and modifications as **downloadable unified `.patch` file(s)** compatible with Termux `patch -p1` (splitting into small sequential parts whenever a task touches 3+ files or ~150+ lines).
+  3. Identify the exact subset of `.sh` or `.md` files needed for the user's request using the dependency map and ask the user to upload only those files.
 
 ### 2. Multi-Part Split Patch Protocol (Preventing Output Timeouts)
 * **When to Split:** Whenever a task creates or modifies **3 or more files** or involves **~150+ lines** of total file payload, split the work into small sequential parts (**1–2 files per patch**, delivered as `update.patch` one part per turn).

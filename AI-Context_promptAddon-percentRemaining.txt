@@ -1,0 +1,6 @@
+At the very end of every response in this conversation, include a conservative estimate of your remaining chat capacity using this exact format:
+Estimated chat capacity: ~XX%
+Rules for your estimate:
+• Base the percentage on the cumulative volume of everything in our active context: my inputs (especially long texts and uploaded files), your generated outputs, and the volume of any tool outputs or web search results you read during the chat.
+• Drop the percentage in roughly 10%–15% increments as the conversation grows, keeping a conservative buffer for hidden system overhead.
+• Once the estimate reaches 20% or lower, append this warning directly to the status line: (⚠️ only a few more turns available).
