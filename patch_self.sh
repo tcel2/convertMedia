@@ -182,10 +182,53 @@ if ! command -v patch &> /dev/null; then
     exit 1
 fi
 
+# Discover matching patches (exact name plus browser numbered duplicates like "update (1).patch")
+collect_candidate_patches() {
+    local base_stem="${PATCH_DEFAULT_NAME%.*}"
+    local base_ext=""
+    if [[ "$PATCH_DEFAULT_NAME" == *.* ]]; then
+        base_ext=".${PATCH_DEFAULT_NAME##*.}"
+    fi
+    local glob_exact="${PATCH_DEFAULT_NAME}"
+    local glob_numbered="${base_stem} (*)${base_ext}"
+
+    local raw_hits=()
+    mapfile -d '' raw_hits < <(
+        find "$SCRIPT_DIR" -maxdepth 1 -type f \( -name "$glob_exact" -o -name "$glob_numbered" \) -print0 2>/dev/null
+        if [[ -d "${PATCH_SOURCE_DIR%/}" ]]; then
+            find "${PATCH_SOURCE_DIR%/}" -maxdepth 1 -type f \( -name "$glob_exact" -o -name "$glob_numbered" \) -print0 2>/dev/null
+        fi
+    )
+
+    CANDIDATE_PATCHES=()
+    if [[ "${#raw_hits[@]}" -gt 0 ]]; then
+        mapfile -d '' CANDIDATE_PATCHES < <(
+            for f in "${raw_hits[@]}"; do
+                mtime=$(stat -c '%Y' "$f" 2>/dev/null || echo 0)
+                printf '%015d\t%s\0' "$mtime" "$f"
+            done | sort -z -k1,1n | cut -z -f2-
+        )
+    fi
+}
+
+stage_patch_file() {
+    local chosen="$1"
+    if [[ "$(dirname "$chosen")" == "$SCRIPT_DIR" ]]; then
+        ACTIVE_PATCH_FILE="$chosen"
+        echo -e "${C_CYAN}[Staged]${C_RESET} Using patch in project folder:"
+        echo -e "         ${ACTIVE_PATCH_FILE}"
+        echo ""
+    else
+        echo -e "${C_CYAN}[Import]${C_RESET} Moving patch from inbox into project folder..."
+        mv -vf "$chosen" "$LOCAL_PATCH_FILE"
+        ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"
+        echo ""
+    fi
+}
+
 # Resolve patch location:
 # 1. Explicit custom path argument
-# 2. Already staged in project directory
-# 3. Pulled from PATCH_SOURCE_DIR into project directory
+# 2. Auto-detect exact + browser-numbered duplicates ("update (1).patch") in project & inbox
 if [[ -n "$CUSTOM_PATCH_PATH" ]]; then
     if [ ! -f "$CUSTOM_PATCH_PATH" ]; then
         echo -e "${C_YELLOW}[Notice]${C_RESET} Custom patch file not found at: ${CUSTOM_PATCH_PATH}"
@@ -193,22 +236,64 @@ if [[ -n "$CUSTOM_PATCH_PATH" ]]; then
         exit 0
     fi
     ACTIVE_PATCH_FILE="$CUSTOM_PATCH_PATH"
-elif [ -f "$LOCAL_PATCH_FILE" ]; then
-    ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"
-    echo -e "${C_CYAN}[Staged]${C_RESET} Found existing patch in project folder:"
-    echo -e "         ${ACTIVE_PATCH_FILE}"
-    echo ""
-elif [ -f "$INBOX_PATCH_FILE" ]; then
-    echo -e "${C_CYAN}[Import]${C_RESET} Moving patch from inbox into project folder..."
-    mv -vf "$INBOX_PATCH_FILE" "$LOCAL_PATCH_FILE"
-    ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"
-    echo ""
 else
-    echo -e "${C_YELLOW}[Notice]${C_RESET} No patch file found in project folder or inbox:"
-    echo -e "         Project : ${LOCAL_PATCH_FILE}"
-    echo -e "         Inbox   : ${INBOX_PATCH_FILE}"
-    echo ""
-    exit 0
+    CANDIDATE_PATCHES=()
+    collect_candidate_patches
+
+    if [[ "${#CANDIDATE_PATCHES[@]}" -eq 0 ]]; then
+        echo -e "${C_YELLOW}[Notice]${C_RESET} No patch file found in project folder or inbox:"
+        echo -e "         Project : ${LOCAL_PATCH_FILE}"
+        echo -e "         Inbox   : ${INBOX_PATCH_FILE}"
+        cleanup_backup_files
+        echo ""
+        exit 0
+    elif [[ "${#CANDIDATE_PATCHES[@]}" -eq 1 ]]; then
+        stage_patch_file "${CANDIDATE_PATCHES[0]}"
+    else
+        echo -e "${C_YELLOW}[Multiple Patches Detected]${C_RESET} Found ${#CANDIDATE_PATCHES[@]} matching patches (sorted oldest -> newest):"
+        idx=1
+        for p in "${CANDIDATE_PATCHES[@]}"; do
+            p_size=$(wc -c < "$p" | tr -d '[:space:]')
+            p_time=$(date -r "$p" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo "unknown-time")
+            loc_tag="inbox"
+            [[ "$(dirname "$p")" == "$SCRIPT_DIR" ]] && loc_tag="project"
+            echo -e "  ${C_CYAN}[${idx}]${C_RESET} $(basename "$p") (${loc_tag}, ${p_size} bytes, ${p_time})"
+            idx=$((idx + 1))
+        done
+        echo ""
+        echo -e "  ${C_BOLD}[o]${C_RESET} Apply the ${C_GREEN}oldest${C_RESET} patch only ($(basename "${CANDIDATE_PATCHES[0]}"))"
+        echo -e "  ${C_BOLD}[d]${C_RESET} Move the ${C_YELLOW}oldest${C_RESET} patch to .trash ($(basename "${CANDIDATE_PATCHES[0]}"))"
+        echo -e "  ${C_BOLD}[a]${C_RESET} Move ${C_RED}ALL${C_RESET} ${#CANDIDATE_PATCHES[@]} patches to .trash"
+        echo -e "  ${C_BOLD}[q]${C_RESET} Quit without changes"
+        echo ""
+        read -n 1 -r -p "Choose action [o/d/a/q]: " multi_ans
+        echo ""
+        echo ""
+        case "$multi_ans" in
+            [oO])
+                stage_patch_file "${CANDIDATE_PATCHES[0]}"
+                ;;
+            [dD])
+                move_to_trash "${CANDIDATE_PATCHES[0]}" "$(basename "${CANDIDATE_PATCHES[0]}").trashed"
+                echo -e "${C_YELLOW}[Trashed]${C_RESET} Moved oldest patch to ${TRASH_DIR}/"
+                echo ""
+                exit 0
+                ;;
+            [aA])
+                for p in "${CANDIDATE_PATCHES[@]}"; do
+                    move_to_trash "$p" "$(basename "$p").trashed"
+                done
+                echo -e "${C_YELLOW}[Trashed]${C_RESET} Moved all ${#CANDIDATE_PATCHES[@]} patches to ${TRASH_DIR}/"
+                echo ""
+                exit 0
+                ;;
+            *)
+                echo -e "${C_YELLOW}[Aborted]${C_RESET} No changes made."
+                echo ""
+                exit 0
+                ;;
+        esac
+    fi
 fi
 
 PATCH_SIZE=$(wc -c < "$ACTIVE_PATCH_FILE" | tr -d '[:space:]')
