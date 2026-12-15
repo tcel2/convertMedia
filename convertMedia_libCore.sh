@@ -112,9 +112,9 @@ prompt_post_conversion_trash() {
         if [[ "$response" =~ ^([yY][eE][sS]|[yY])$ ]]; then
             echo "Re-invoking engine with cleanup instructions..."
             if [ "$recursive_flag" = true ]; then
-                exec "$0" --trash -r
+                exec bash "$0" --trash -r
             else
-                exec "$0" --trash
+                exec bash "$0" --trash
             fi
         else
             echo "Keeping converted originals and logs in their current directories."
