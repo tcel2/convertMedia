@@ -41,6 +41,10 @@ execute_fix_keep_sweep() {
         if [ -f "$source_file" ]; then
             echo -e "  \033[32m[Renaming Original]\033[0m $source_file -> $(basename "$renamed_file")"
             mv "$source_file" "$renamed_file"
+            if command -v record_media_scan_path &> /dev/null; then
+                record_media_scan_path "$source_file"
+                record_media_scan_path "$renamed_file"
+            fi
             
             # Rewrite ledger to synchronize reference points
             sed -i "s|^source_file.*|source_file    : $renamed_file|g" "$keep_path"

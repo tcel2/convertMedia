@@ -8,24 +8,25 @@
 | File | Role | Key Exports / Functions | Depends On |
 | :--- | :--- | :--- | :--- |
 | `README.md` | GitHub repository overview, AI-generation disclosure, Termux test environment & CLI usage | None | None |
-| `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags, sources all 14 libraries, orchestrates scan -> encode -> evaluate -> summary | All 14 `convertMedia_lib*.sh` modules |
+| `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags, sources all 14 libraries, orchestrates scan -> encode -> evaluate -> summary -> `termux-media-scan` | All 14 `convertMedia_lib*.sh` modules |
 | `convertMedia_libCfg.sh` | Global default configuration | `MIN_SAVINGS_PERCENT`, `QUALITY_AVIF_IMG`, `QUALITY_AVIF_GIF`, `PRESET_AVIF`, `QUALITY_WEBP_IMG`, `LOG_FILE`, `TRASH_DIR`, `IGNORE_ORIG_METADATA`, `RECURSIVE_MODE` | None |
-| `convertMedia_libCore.sh` | Process lifecycle, dependency checks, ETA, animation probe, post-run prompt | `cleanup_handler()`, `verify_dependencies()`, `calculate_eta()`, `check_if_animated()`, `prompt_post_conversion_trash()` | `libMsg.sh` (`print_interrupted_banner`) |
+| `convertMedia_libCore.sh` | Process lifecycle, dependency checks, ETA, animation probe, batch `termux-media-scan` flush, post-run prompt | `record_media_scan_path()`, `flush_termux_media_scan()`, `cleanup_handler()`, `verify_dependencies()`, `calculate_eta()`, `check_if_animated()`, `prompt_post_conversion_trash()` | `libMsg.sh` (`print_interrupted_banner`) |
 | `convertMedia_libScan.sh` | File discovery via `find` | `discover_target_assets()` (respects `RECURSIVE_MODE` via `-maxdepth 1`) | `libCfg.sh` (`RECURSIVE_MODE`) |
 | `convertMedia_libEngine.sh` | FFmpeg / `avifenc` encoding & alpha transparency verification | `encode_webp()`, `verify_pixel_transparency()`, `encode_avif()` (3-method alpha fallback pipeline) | `libLog.sh` (`log_message`), `libCfg.sh` |
 | `convertMedia_libFormat.sh` | Winner selection & format constraint resolution | `resolve_format_constraints()`, `evaluate_and_finalize_winners()` | `libCore.sh`, `libFinalize.sh` |
-| `convertMedia_libFinalize.sh` | Post-win metadata, timestamp sync, ledger writes, and `_cvMkeepBest` renaming | `finalize_single_winner()`, `finalize_dual_winners()`, `finalize_original_winner()` | `libMetadata.sh`, `libLog.sh`, `libMsg.sh` |
+| `convertMedia_libFinalize.sh` | Post-win metadata, timestamp sync, ledger writes, `_cvMkeepBest` renaming, MediaStore path queuing | `finalize_single_winner()`, `finalize_dual_winners()`, `finalize_original_winner()` | `libCore.sh`, `libMetadata.sh`, `libLog.sh`, `libMsg.sh` |
 | `convertMedia_libMetadata.sh` | `exiftool` native copy + deterministic XMP JSON envelope injection & order-/whitespace-proof verification | `build_xmp_metadata_payload()`, `apply_conversion_metadata()`, `get_metadata_description()`, `validate_metadata_stamp()` | `libCfg.sh`, `libSidecar.sh` |
 | `convertMedia_libSidecar.sh` | Pre-conversion `-G1` non-thumbnail JSON extraction & `_metadata.json` / `_keep.json` promotion | `extract_source_metadata_json()`, `cleanup_source_metadata_json()`, `finalize_metadata_sidecar()` | `libCfg.sh` (`IGNORE_ORIG_METADATA`) |
 | `convertMedia_libLog.sh` | Session logging & sidecar ledger generation | `initialize_log()`, `log_message()`, `write_transaction_info()` | `libCfg.sh` (`LOG_FILE`) |
 | `convertMedia_libMsg.sh` | ANSI terminal UI banners, help text, progress/status output | `show_help()`, `print_startup_banner()`, `print_scan_results()`, `print_skip_*()`, `print_processing_status()`, `print_winner_msg()`, `print_original_winner_msg()`, `print_interrupted_banner()`, `print_final_summary()` | `libCfg.sh` flags |
-| `convertMedia_libTrashCore.sh` | Safe file archival helper (supports `--dry-run`) | `archive_to_trash()` | `libCfg.sh` (`TRASH_DIR`), `DRY_RUN_MODE` |
+| `convertMedia_libTrashCore.sh` | Safe file archival helper (supports `--dry-run`) & MediaStore removal queuing | `archive_to_trash()` | `libCore.sh`, `libCfg.sh` (`TRASH_DIR`), `DRY_RUN_MODE` |
 | `convertMedia_libTrashPost.sh` | Standalone `--trash` sweep (moves originals & ledgers to `.trash/`) | `execute_trash_sweep_generic()` (respects `RECURSIVE_MODE`) | `libTrashCore.sh`, `libMetadata.sh`, `libCfg.sh` |
 | `convertMedia_libTrashBigger.sh` | Standalone `--trash-bigger` and `--trash-avif` sweeps | `execute_trash_bigger_sweep()`, `execute_trash_avif_sweep()` (both respect `RECURSIVE_MODE`) | `libTrashCore.sh`, `libMetadata.sh`, `libCfg.sh` |
-| `convertMedia_libFixKeep.sh` | Standalone `--fixkeep` retroactive KEEP-ledger & `_cvMkeepBest` repair sweep | `execute_fix_keep_sweep()` (respects `RECURSIVE_MODE`) | `libCfg.sh` |
+| `convertMedia_libFixKeep.sh` | Standalone `--fixkeep` retroactive KEEP-ledger & `_cvMkeepBest` repair sweep | `execute_fix_keep_sweep()` (respects `RECURSIVE_MODE`) | `libCore.sh`, `libCfg.sh` |
 
 ## Shared Global State & Contracts
 * **CLI State Flags:** `DELETE_ORIGINALS`, `TRASH_MODE_ONLY`, `TRASH_BIGGER_ONLY`, `TRASH_AVIF_ONLY`, `FIX_KEEP_ONLY`, `DISABLE_AVIF`, `KEEP_ALL_CONVERSIONS`, `DRY_RUN_MODE`, `RECURSIVE_MODE`.
+* **MediaStore Queue:** `MEDIA_SCAN_PATHS` array in `libCore.sh` accumulates created, renamed, and deleted/trashed media paths, flushed once at batch completion (before optional `--trash`) and after `--trash*` / `--fixkeep` sweeps via `flush_termux_media_scan()`.
 * **Sidecar Ledgers:**
   * `<file>.convertMedia_info.txt`: Written when AVIF and/or WebP beats `threshold_size`. Contains `source_file`, `detected_codec`, `original_bytes`, `avif_bytes`, `webp_bytes`, `winning_format`.
   * `<file>.convertMedia_KEEP.txt`: Written when original beats compression targets; original file is renamed to `<base>_cvMkeepBest.<ext>`.

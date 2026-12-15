@@ -19,4 +19,7 @@ archive_to_trash() {
     
     mkdir -p "${TRASH_DIR}/${rel_dir}"
     mv "$target_file" "${TRASH_DIR}/${target_file}"
+    if command -v record_media_scan_path &> /dev/null; then
+        record_media_scan_path "$target_file"
+    fi
 }

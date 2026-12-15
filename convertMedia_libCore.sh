@@ -7,6 +7,29 @@ fi
 
 export CURRENT_AVIF_FILE=""
 export CURRENT_WEBP_FILE=""
+declare -ag MEDIA_SCAN_PATHS=()
+
+record_media_scan_path() {
+    local target_path="$1"
+    if [[ -n "$target_path" ]]; then
+        MEDIA_SCAN_PATHS+=("$target_path")
+    fi
+}
+
+flush_termux_media_scan() {
+    if [ "${DRY_RUN_MODE:-false}" = true ]; then
+        MEDIA_SCAN_PATHS=()
+        return 0
+    fi
+    if [ "${#MEDIA_SCAN_PATHS[@]}" -eq 0 ]; then
+        return 0
+    fi
+    if command -v termux-media-scan &> /dev/null; then
+        echo "Updating Android MediaStore (${#MEDIA_SCAN_PATHS[@]} path(s))..."
+        termux-media-scan "${MEDIA_SCAN_PATHS[@]}" &> /dev/null || true
+    fi
+    MEDIA_SCAN_PATHS=()
+}
 
 cleanup_handler() {
     if command -v print_interrupted_banner &> /dev/null; then
@@ -27,7 +50,8 @@ cleanup_handler() {
     if [[ -n "${KEEP_FILE:-}" && -f "$KEEP_FILE" && ! -s "$KEEP_FILE" ]]; then
         rm -f "$KEEP_FILE"
     fi
-    
+
+    flush_termux_media_scan
     echo "Exiting cleanly."
     exit 130
 }

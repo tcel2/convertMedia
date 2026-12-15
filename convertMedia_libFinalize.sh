@@ -28,9 +28,11 @@ finalize_single_winner() {
     touch -r "$source_file" "$target_file"
     write_transaction_info "$info_file" "$source_file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "$winning_label"
     touch -r "$source_file" "$info_file"
+    record_media_scan_path "$target_file"
 
     if [ "$delete_originals" = true ]; then
         rm -f "$source_file"
+        record_media_scan_path "$source_file"
     fi
     print_winner_msg "$winning_label" "$winner_bytes" "$delete_originals"
 }
@@ -61,9 +63,12 @@ finalize_dual_winners() {
     touch -r "$source_file" "$webp_target"
     write_transaction_info "$info_file" "$source_file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "BOTH_AVIF_WEBP"
     touch -r "$source_file" "$info_file"
+    record_media_scan_path "$avif_target"
+    record_media_scan_path "$webp_target"
 
     if [ "$delete_originals" = true ]; then
         rm -f "$source_file"
+        record_media_scan_path "$source_file"
     fi
     print_winner_msg "AVIF and WebP" "AVIF: $avif_size / WebP: $webp_size" "$delete_originals"
 }
@@ -87,6 +92,8 @@ finalize_original_winner() {
 
     if [ -f "$source_file" ]; then
         mv "$source_file" "$renamed_file"
+        record_media_scan_path "$source_file"
+        record_media_scan_path "$renamed_file"
         write_transaction_info "$keep_file" "$renamed_file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "ORIGINAL"
         touch -r "$renamed_file" "$keep_file"
     fi

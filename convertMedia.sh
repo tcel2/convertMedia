@@ -84,10 +84,10 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 # Pipeline Standalone Command Routing Blocks
-if [ "$TRASH_MODE_ONLY" = true ]; then execute_trash_sweep_generic; exit 0; fi
-if [ "$TRASH_BIGGER_ONLY" = true ]; then execute_trash_bigger_sweep; exit 0; fi
-if [ "$TRASH_AVIF_ONLY" = true ]; then execute_trash_avif_sweep; exit 0; fi
-if [ "$FIX_KEEP_ONLY" = true ]; then execute_fix_keep_sweep; exit 0; fi
+if [ "$TRASH_MODE_ONLY" = true ]; then execute_trash_sweep_generic; flush_termux_media_scan; exit 0; fi
+if [ "$TRASH_BIGGER_ONLY" = true ]; then execute_trash_bigger_sweep; flush_termux_media_scan; exit 0; fi
+if [ "$TRASH_AVIF_ONLY" = true ]; then execute_trash_avif_sweep; flush_termux_media_scan; exit 0; fi
+if [ "$FIX_KEEP_ONLY" = true ]; then execute_fix_keep_sweep; flush_termux_media_scan; exit 0; fi
 
 print_startup_banner "$MIN_SAVINGS_PERCENT" "$DELETE_ORIGINALS" "$LOG_FILE"
 
@@ -178,4 +178,5 @@ done
 
 TOTAL_DURATION=$(( $(date +%s) - START_BATCH_TIME ))
 print_final_summary "$TOTAL_FILES" "$((TOTAL_DURATION / 60))" "$((TOTAL_DURATION % 60))"
+flush_termux_media_scan
 prompt_post_conversion_trash "$DELETE_ORIGINALS" "$RECURSIVE_MODE"
