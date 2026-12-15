@@ -11,6 +11,22 @@ while [ -h "$SOURCE" ]; do
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" &>/dev/null && pwd)"
 
+# Handle --patch-self early before media dependency/log checks
+for arg in "$@"; do
+    if [[ "$arg" == "--patch-self" ]]; then
+        PATCH_SELF_SCRIPT="${SCRIPT_DIR}/patch_self.sh"
+        if [ ! -f "$PATCH_SELF_SCRIPT" ]; then
+            echo "Error: Missing patch manager at $PATCH_SELF_SCRIPT"
+            exit 1
+        fi
+        shift_args=()
+        for a in "$@"; do
+            [[ "$a" != "--patch-self" ]] && shift_args+=("$a")
+        done
+        exec bash "$PATCH_SELF_SCRIPT" "${shift_args[@]}"
+    fi
+done
+
 # Define Library Paths
 CFG_FILE="${SCRIPT_DIR}/convertMedia_libCfg.sh"
 LOG_MOD="${SCRIPT_DIR}/convertMedia_libLog.sh"

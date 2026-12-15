@@ -8,8 +8,8 @@
 | File | Role | Key Exports / Functions | Depends On |
 | :--- | :--- | :--- | :--- |
 | `README.md` | GitHub repository overview, AI-generation disclosure, Termux test environment & CLI usage | None | None |
-| `patch_self.sh` | Standalone interactive self-patching utility with early discard option, dry-run validation, syntax check, and backup cleanup | Standalone CLI script | None |
-| `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags, sources all 14 libraries, orchestrates scan -> encode -> evaluate -> summary -> `termux-media-scan` | All 14 `convertMedia_lib*.sh` modules |
+| `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, backup cleanup) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | None |
+| `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags (`--patch-self` early hook), sources all 14 libraries, orchestrates scan -> encode -> evaluate -> summary -> `termux-media-scan` | All 14 `convertMedia_lib*.sh` modules + `patch_self.sh` |
 | `convertMedia_libCfg.sh` | Global default configuration | `MIN_SAVINGS_PERCENT`, `QUALITY_AVIF_IMG`, `QUALITY_AVIF_GIF`, `PRESET_AVIF`, `QUALITY_WEBP_IMG`, `LOG_FILE`, `TRASH_DIR`, `IGNORE_ORIG_METADATA`, `RECURSIVE_MODE` | None |
 | `convertMedia_libCore.sh` | Process lifecycle, dependency checks, ETA, animation probe, batch `termux-media-scan` flush, post-run prompt | `record_media_scan_path()`, `flush_termux_media_scan()`, `cleanup_handler()`, `verify_dependencies()`, `calculate_eta()`, `check_if_animated()`, `prompt_post_conversion_trash()` | `libMsg.sh` (`print_interrupted_banner`) |
 | `convertMedia_libScan.sh` | File discovery via `find` | `discover_target_assets()` (respects `RECURSIVE_MODE` via `-maxdepth 1`) | `libCfg.sh` (`RECURSIVE_MODE`) |

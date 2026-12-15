@@ -1,4 +1,39 @@
 #!/usr/bin/env bash
+# ==============================================================================
+# patch_self.sh — Generic Drop-In Unified Patch Manager for Any Project
+# ==============================================================================
+# Description:
+#   A standalone, zero-dependency (beyond Bash + GNU patch) interactive patch
+#   applier designed for Termux/Android and Linux repositories. Drop this file
+#   into the root directory of ANY project to safely stage, preview, validate,
+#   and apply unified diff (`patch -p1`) files.
+#
+# How It Works:
+#   1. Auto-detects the project root folder from its own physical location.
+#   2. Looks for <patch_name> in the project root folder first; if not present,
+#      checks the configured download/source folder (default:
+#      /storage/emulated/0/Download) and moves it into the project folder.
+#   3. Offers an immediate prompt to discard/trash the patch before inspecting.
+#   4. Normalizes CRLF line endings, lists target files, and runs `patch --dry-run`.
+#   5. Leaves the patch untouched in the project folder if you decline applying,
+#      archives applied patches as `<name>.old`, and quarantines conflicting
+#      patches as `<name>.fail`.
+#   6. Validates all `.sh` files in the project with `bash -n` and optionally
+#      cleans up `.orig` backup files.
+#
+# Usage:
+#   bash ./patch_self.sh [options] [custom_patch_path]
+#
+# Options:
+#   -s, --source-dir <dir>   Override download/inbox directory to pull patches from
+#   -n, --name <filename>    Override default patch filename (default: update.patch)
+#   -h, --help               Show this help message
+#
+# Environment Variables:
+#   PATCH_SOURCE_DIR         Default inbox directory (default: /storage/emulated/0/Download)
+#   PATCH_DEFAULT_NAME       Default patch filename (default: update.patch)
+#   PATCH_BACKUP_SUFFIX      Backup file suffix (default: .orig)
+# ==============================================================================
 
 set -Eeuo pipefail
 
@@ -10,9 +45,13 @@ while [ -h "$SOURCE" ]; do
     [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" &>/dev/null && pwd)"
+PROJECT_NAME="$(basename "$SCRIPT_DIR")"
 
-PATCH_FILE="${1:-/storage/emulated/0/Download/update.patch}"
-BACKUP_SUFFIX=".orig"
+# Configurable Defaults (can be overridden via env vars or CLI flags)
+PATCH_SOURCE_DIR="${PATCH_SOURCE_DIR:-/storage/emulated/0/Download}"
+PATCH_DEFAULT_NAME="${PATCH_DEFAULT_NAME:-update.patch}"
+BACKUP_SUFFIX="${PATCH_BACKUP_SUFFIX:-.orig}"
+CUSTOM_PATCH_PATH=""
 
 # ANSI Colors
 C_RESET="\033[0m"
@@ -24,13 +63,46 @@ C_BLUE="\033[1;34m"
 C_CYAN="\033[1;36m"
 C_DIM="\033[2m"
 
+show_patch_help() {
+    echo -e "${C_BOLD}Usage:${C_RESET} bash ./$(basename "${BASH_SOURCE[0]}") [options] [custom_patch_path]"
+    echo ""
+    echo -e "${C_BOLD}Options:${C_RESET}"
+    echo -e "  ${C_CYAN}-s, --source-dir <dir>${C_RESET}   Inbox/Download directory to pull patches from (default: ${PATCH_SOURCE_DIR})"
+    echo -e "  ${C_CYAN}-n, --name <filename>${C_RESET}    Patch filename to look for (default: ${PATCH_DEFAULT_NAME})"
+    echo -e "  ${C_CYAN}-h, --help${C_RESET}               Show this help message"
+    echo ""
+    echo -e "${C_BOLD}Environment Overrides:${C_RESET}"
+    echo -e "  PATCH_SOURCE_DIR, PATCH_DEFAULT_NAME, PATCH_BACKUP_SUFFIX"
+}
+
+while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+        -s|--source-dir)
+            if [[ -z "${2:-}" ]]; then echo "Error: --source-dir requires a directory path."; exit 1; fi
+            PATCH_SOURCE_DIR="$2"; shift 2 ;;
+        -n|--name)
+            if [[ -z "${2:-}" ]]; then echo "Error: --name requires a filename."; exit 1; fi
+            PATCH_DEFAULT_NAME="$2"; shift 2 ;;
+        -h|--help)
+            show_patch_help; exit 0 ;;
+        -*)
+            echo "Unknown option: $1"; show_patch_help; exit 1 ;;
+        *)
+            CUSTOM_PATCH_PATH="$1"; shift ;;
+    esac
+done
+
+LOCAL_PATCH_FILE="${SCRIPT_DIR}/${PATCH_DEFAULT_NAME}"
+INBOX_PATCH_FILE="${PATCH_SOURCE_DIR%/}/${PATCH_DEFAULT_NAME}"
+ACTIVE_PATCH_FILE=""
+
 print_header() {
     echo ""
     echo -e "${C_BLUE}==================================================${C_RESET}"
-    echo -e "${C_BOLD}  convertMedia — Safe Patch Manager${C_RESET}"
+    echo -e "${C_BOLD}  ${PROJECT_NAME} — Generic Safe Patch Manager${C_RESET}"
     echo -e "${C_BLUE}==================================================${C_RESET}"
-    echo -e "  Target Repo : ${C_CYAN}${SCRIPT_DIR}${C_RESET}"
-    echo -e "  Patch File  : ${C_CYAN}${PATCH_FILE}${C_RESET}"
+    echo -e "  Project Dir : ${C_CYAN}${SCRIPT_DIR}${C_RESET}"
+    echo -e "  Inbox Dir   : ${C_CYAN}${PATCH_SOURCE_DIR}${C_RESET}"
     echo -e "${C_BLUE}--------------------------------------------------${C_RESET}"
     echo ""
 }
@@ -52,18 +124,24 @@ cleanup_backup_files() {
 }
 
 syntax_check_scripts() {
+    local sh_files=()
+    mapfile -d '' sh_files < <(find "$SCRIPT_DIR" -maxdepth 2 -type f -name "*.sh" -print0)
+    if [ "${#sh_files[@]}" -eq 0 ]; then
+        return 0
+    fi
+
     local failed=0
     echo ""
     echo -e "${C_BOLD}Running Bash syntax checks (bash -n)...${C_RESET}"
-    while IFS= read -r -d '' sh_file; do
+    for sh_file in "${sh_files[@]}"; do
         if ! bash -n "$sh_file"; then
             echo -e "  ${C_RED}[FAIL]${C_RESET} $(basename "$sh_file")"
             failed=1
         fi
-    done < <(find "$SCRIPT_DIR" -maxdepth 2 -type f -name "*.sh" -print0)
+    done
 
     if [ "$failed" -eq 0 ]; then
-        echo -e "  ${C_GREEN}[OK]${C_RESET} All shell scripts passed syntax validation."
+        echo -e "  ${C_GREEN}[OK]${C_RESET} All ${#sh_files[@]} shell script(s) passed syntax validation."
     else
         echo -e "  ${C_RED}[ERROR]${C_RESET} One or more scripts have syntax errors!"
         return 1
@@ -78,52 +156,74 @@ if ! command -v patch &> /dev/null; then
     exit 1
 fi
 
-if [ ! -f "$PATCH_FILE" ]; then
-    echo -e "${C_YELLOW}[Notice]${C_RESET} No patch file found at:"
-    echo -e "         ${PATCH_FILE}"
+# Resolve patch location:
+# 1. Explicit custom path argument
+# 2. Already staged in project directory
+# 3. Pulled from PATCH_SOURCE_DIR into project directory
+if [[ -n "$CUSTOM_PATCH_PATH" ]]; then
+    if [ ! -f "$CUSTOM_PATCH_PATH" ]; then
+        echo -e "${C_YELLOW}[Notice]${C_RESET} Custom patch file not found at: ${CUSTOM_PATCH_PATH}"
+        echo ""
+        exit 0
+    fi
+    ACTIVE_PATCH_FILE="$CUSTOM_PATCH_PATH"
+elif [ -f "$LOCAL_PATCH_FILE" ]; then
+    ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"
+    echo -e "${C_CYAN}[Staged]${C_RESET} Found existing patch in project folder:"
+    echo -e "         ${ACTIVE_PATCH_FILE}"
+    echo ""
+elif [ -f "$INBOX_PATCH_FILE" ]; then
+    echo -e "${C_CYAN}[Import]${C_RESET} Moving patch from inbox into project folder..."
+    mv -vf "$INBOX_PATCH_FILE" "$LOCAL_PATCH_FILE"
+    ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"
+    echo ""
+else
+    echo -e "${C_YELLOW}[Notice]${C_RESET} No patch file found in project folder or inbox:"
+    echo -e "         Project : ${LOCAL_PATCH_FILE}"
+    echo -e "         Inbox   : ${INBOX_PATCH_FILE}"
     echo ""
     exit 0
 fi
 
-PATCH_SIZE=$(wc -c < "$PATCH_FILE" | tr -d '[:space:]')
-PATCH_LINES=$(wc -l < "$PATCH_FILE" | tr -d '[:space:]')
-echo -e "Found patch: ${C_BOLD}${PATCH_SIZE} bytes${C_RESET} (${PATCH_LINES} lines)"
+PATCH_SIZE=$(wc -c < "$ACTIVE_PATCH_FILE" | tr -d '[:space:]')
+PATCH_LINES=$(wc -l < "$ACTIVE_PATCH_FILE" | tr -d '[:space:]')
+echo -e "Active Patch : ${C_BOLD}${ACTIVE_PATCH_FILE}${C_RESET} (${PATCH_SIZE} bytes, ${PATCH_LINES} lines)"
 echo ""
 
 # Option at the very beginning to discard/trash the patch file immediately
 read -r -p "Discard/trash this patch file right now before checking? [y/N]: " trash_now
 if [[ "$trash_now" =~ ^[yY]$ ]]; then
     echo ""
-    mv -vf "$PATCH_FILE" "${PATCH_FILE}.trashed"
-    echo -e "${C_YELLOW}[Discarded]${C_RESET} Patch moved to ${PATCH_FILE}.trashed"
+    mv -vf "$ACTIVE_PATCH_FILE" "${ACTIVE_PATCH_FILE}.trashed"
+    echo -e "${C_YELLOW}[Discarded]${C_RESET} Patch moved to ${ACTIVE_PATCH_FILE}.trashed"
     echo ""
     exit 0
 fi
 
 # Strip CRLF line endings automatically if present
-if grep -q $'\r' "$PATCH_FILE" 2>/dev/null; then
+if grep -q $'\r' "$ACTIVE_PATCH_FILE" 2>/dev/null; then
     echo ""
     echo -e "${C_YELLOW}[Notice]${C_RESET} Converting Windows CRLF line endings to Unix LF..."
-    sed -i 's/\r$//' "$PATCH_FILE"
+    sed -i 's/\r$//' "$ACTIVE_PATCH_FILE"
 fi
 
 echo ""
 echo -e "${C_BOLD}1. Previewing affected files:${C_RESET}"
-grep -E '^(\+\+\+|---) ' "$PATCH_FILE" | sed 's/^/   /' || true
+grep -E '^(\+\+\+|---) ' "$ACTIVE_PATCH_FILE" | sed 's/^/   /' || true
 
 echo ""
 echo -e "${C_BOLD}2. Running dry-run verification...${C_RESET}"
 echo -e "${C_DIM}--------------------------------------------------${C_RESET}"
-if patch -p1 --dry-run < "$PATCH_FILE"; then
+if patch -p1 --dry-run < "$ACTIVE_PATCH_FILE"; then
     echo -e "${C_DIM}--------------------------------------------------${C_RESET}"
     echo -e "${C_GREEN}[SUCCESS]${C_RESET} Dry-run passed cleanly with zero conflicts."
     echo ""
     read -r -p "Apply this patch now? [y/N]: " apply_ans
     echo ""
     if [[ "$apply_ans" =~ ^[yY]$ ]]; then
-        if patch -p1 -b -z "$BACKUP_SUFFIX" < "$PATCH_FILE"; then
+        if patch -p1 -b -z "$BACKUP_SUFFIX" < "$ACTIVE_PATCH_FILE"; then
             chmod +x "${SCRIPT_DIR}"/*.sh 2>/dev/null || true
-            mv -vf "$PATCH_FILE" "${PATCH_FILE}.old"
+            mv -vf "$ACTIVE_PATCH_FILE" "${ACTIVE_PATCH_FILE}.old"
             syntax_check_scripts
             cleanup_backup_files
             echo ""
@@ -136,16 +236,16 @@ if patch -p1 --dry-run < "$PATCH_FILE"; then
             exit 1
         fi
     else
-        echo -e "${C_YELLOW}[Aborted]${C_RESET} Patch was NOT applied. File kept at:"
-        echo -e "          ${PATCH_FILE}"
+        echo -e "${C_YELLOW}[Aborted]${C_RESET} Patch was NOT applied. Staged file kept at:"
+        echo -e "          ${ACTIVE_PATCH_FILE}"
         echo ""
     fi
 else
     echo -e "${C_DIM}--------------------------------------------------${C_RESET}"
     echo -e "${C_RED}[FAILED]${C_RESET} Dry-run detected conflicts or mismatched context!"
     echo ""
-    mv -vf "$PATCH_FILE" "${PATCH_FILE}.fail"
-    echo -e "${C_RED}Patch quarantined as:${C_RESET} ${PATCH_FILE}.fail"
+    mv -vf "$ACTIVE_PATCH_FILE" "${ACTIVE_PATCH_FILE}.fail"
+    echo -e "${C_RED}Patch quarantined as:${C_RESET} ${ACTIVE_PATCH_FILE}.fail"
     echo ""
     exit 1
 fi
