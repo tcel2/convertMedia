@@ -43,5 +43,5 @@
 ### 5. Termux Apply Instructions
 * Always conclude patch responses with the ready-to-run interactive Termux one-liner assuming the user is already in `./`:
   ```bash
-  patch -p1 --dry-run < /storage/emulated/0/Download/update.patch && read -r -p "all ok, apply? [y/N]: " ans && [[ "$ans" =~ ^[yY]$ ]] && patch -p1 -b < /storage/emulated/0/Download/update.patch && mv -vf /storage/emulated/0/Download/update.patch /storage/emulated/0/Download/update.patch.old
+  if patch -p1 --dry-run < /storage/emulated/0/Download/update.patch; then read -r -p "all ok, apply? [y/N]: " ans && [[ "$ans" =~ ^[yY]$ ]] && patch -p1 -b < /storage/emulated/0/Download/update.patch && mv -vf /storage/emulated/0/Download/update.patch /storage/emulated/0/Download/update.patch.old; else mv -vf /storage/emulated/0/Download/update.patch /storage/emulated/0/Download/update.patch.fail; fi
   ```

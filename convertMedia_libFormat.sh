@@ -29,6 +29,7 @@ evaluate_and_finalize_winners() {
     local keep_file="${12}"
     local delete_originals="${13}"
     local keep_all_conversions="${14}"
+    local source_meta_json="${15:-${SOURCE_META_JSON:-}}"
 
     local metadata_note="Created with convertMedia.sh from original ${real_format^^} with size ${orig_size} bytes."
     local final_avif_target="$avif_file"
@@ -46,7 +47,7 @@ evaluate_and_finalize_winners() {
 
     if [[ "$real_format" == "gif" ]]; then
         if [ "$avif_size" -gt 0 ] && [ "$avif_size" -le "$threshold_size" ]; then
-            finalize_single_winner "$file" "$final_avif_target" "" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "AVIF" "$avif_size" "$delete_originals"
+            finalize_single_winner "$file" "$final_avif_target" "" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "AVIF" "$avif_size" "$delete_originals" "$source_meta_json"
         else
             finalize_original_winner "$file" "$renamed_file" "$final_avif_target" "" "$keep_file"                                      "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"
         fi
@@ -65,19 +66,19 @@ evaluate_and_finalize_winners() {
 
     if [ "$keep_all_conversions" = true ]; then
         if [ "$avif_valid" = true ] && [ "$webp_valid" = true ]; then
-            finalize_dual_winners "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                   "$real_format" "$orig_size" "$avif_size" "$webp_size"                                   "$avif_log_size" "$webp_log_size" "$delete_originals"
+            finalize_dual_winners "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                   "$real_format" "$orig_size" "$avif_size" "$webp_size"                                   "$avif_log_size" "$webp_log_size" "$delete_originals" "$source_meta_json"
         elif [ "$avif_valid" = true ]; then
-            finalize_single_winner "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "0"                                    "AVIF" "$avif_size" "$delete_originals"
+            finalize_single_winner "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "0"                                    "AVIF" "$avif_size" "$delete_originals" "$source_meta_json"
         elif [ "$webp_valid" = true ]; then
-            finalize_single_winner "$file" "$webp_file" "$final_avif_target" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "0" "$webp_log_size"                                    "WebP" "$webp_size" "$delete_originals"
+            finalize_single_winner "$file" "$webp_file" "$final_avif_target" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "0" "$webp_log_size"                                    "WebP" "$webp_size" "$delete_originals" "$source_meta_json"
         else
             finalize_original_winner "$file" "$renamed_file" "$final_avif_target" "$webp_file" "$keep_file"                                      "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"
         fi
     else
         if [ "$avif_valid" = true ] && { [ "$webp_valid" = false ] || [ "$avif_size" -le "$webp_size" ]; }; then
-            finalize_single_winner "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "AVIF" "$avif_size" "$delete_originals"
+            finalize_single_winner "$file" "$final_avif_target" "$webp_file" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "AVIF" "$avif_size" "$delete_originals" "$source_meta_json"
         elif [ "$webp_valid" = true ]; then
-            finalize_single_winner "$file" "$webp_file" "$final_avif_target" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "WebP" "$webp_size" "$delete_originals"
+            finalize_single_winner "$file" "$webp_file" "$final_avif_target" "$metadata_note" "$info_file"                                    "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"                                    "WebP" "$webp_size" "$delete_originals" "$source_meta_json"
         else
             finalize_original_winner "$file" "$renamed_file" "$final_avif_target" "$webp_file" "$keep_file"                                      "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size"
         fi

@@ -18,12 +18,13 @@ finalize_single_winner() {
     local winning_label="${10}"
     local winner_bytes="${11}"
     local delete_originals="${12}"
+    local source_meta_json="${13:-${SOURCE_META_JSON:-}}"
 
     if [[ -n "$discard_file" && -f "$discard_file" ]]; then
         rm -f "$discard_file"
     fi
 
-    apply_conversion_metadata "$source_file" "$target_file" "$metadata_note"
+    apply_conversion_metadata "$source_file" "$target_file" "$metadata_note" "$source_meta_json"
     touch -r "$source_file" "$target_file"
     write_transaction_info "$info_file" "$source_file" "$real_format" "$orig_size" "$avif_log_size" "$webp_log_size" "$winning_label"
     touch -r "$source_file" "$info_file"
@@ -47,9 +48,10 @@ finalize_dual_winners() {
     local avif_log_size="${10}"
     local webp_log_size="${11}"
     local delete_originals="${12}"
+    local source_meta_json="${13:-${SOURCE_META_JSON:-}}"
 
-    apply_conversion_metadata "$source_file" "$avif_target" "$metadata_note"
-    apply_conversion_metadata "$source_file" "$webp_target" "$metadata_note"
+    apply_conversion_metadata "$source_file" "$avif_target" "$metadata_note" "$source_meta_json"
+    apply_conversion_metadata "$source_file" "$webp_target" "$metadata_note" "$source_meta_json"
 
     if ! validate_metadata_stamp "$avif_target" || ! validate_metadata_stamp "$webp_target"; then
         log_message "[Metadata Notice] Metadata verification failed or was skipped by host wrapper container restrictions."

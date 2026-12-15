@@ -101,6 +101,14 @@ execute_trash_sweep_generic() {
             fi
         fi
         
+        base_path="${source_file%.*}"
+        for meta_sidecar in "${base_path}_metadata.json" "${base_path}_ani_metadata.json"; do
+            if [[ -f "$meta_sidecar" ]]; then
+                archive_to_trash "$meta_sidecar"
+                ledgers_trashed_count=$((ledgers_trashed_count + 1))
+            fi
+        done
+
         archive_to_trash "$info_path"
         ledgers_trashed_count=$((ledgers_trashed_count + 1))
     done

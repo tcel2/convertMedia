@@ -8,14 +8,15 @@
 | File | Role | Key Exports / Functions | Depends On |
 | :--- | :--- | :--- | :--- |
 | `README.md` | GitHub repository overview, AI-generation disclosure, Termux test environment & CLI usage | None | None |
-| `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags, sources all 13 libraries, orchestrates scan -> encode -> evaluate -> summary | All 13 `convertMedia_lib*.sh` modules |
+| `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags, sources all 14 libraries, orchestrates scan -> encode -> evaluate -> summary | All 14 `convertMedia_lib*.sh` modules |
 | `convertMedia_libCfg.sh` | Global default configuration | `MIN_SAVINGS_PERCENT`, `QUALITY_AVIF_IMG`, `QUALITY_AVIF_GIF`, `PRESET_AVIF`, `QUALITY_WEBP_IMG`, `LOG_FILE`, `TRASH_DIR`, `IGNORE_ORIG_METADATA`, `RECURSIVE_MODE` | None |
 | `convertMedia_libCore.sh` | Process lifecycle, dependency checks, ETA, animation probe, post-run prompt | `cleanup_handler()`, `verify_dependencies()`, `calculate_eta()`, `check_if_animated()`, `prompt_post_conversion_trash()` | `libMsg.sh` (`print_interrupted_banner`) |
 | `convertMedia_libScan.sh` | File discovery via `find` | `discover_target_assets()` (respects `RECURSIVE_MODE` via `-maxdepth 1`) | `libCfg.sh` (`RECURSIVE_MODE`) |
 | `convertMedia_libEngine.sh` | FFmpeg / `avifenc` encoding & alpha transparency verification | `encode_webp()`, `verify_pixel_transparency()`, `encode_avif()` (3-method alpha fallback pipeline) | `libLog.sh` (`log_message`), `libCfg.sh` |
 | `convertMedia_libFormat.sh` | Winner selection & format constraint resolution | `resolve_format_constraints()`, `evaluate_and_finalize_winners()` | `libCore.sh`, `libFinalize.sh` |
 | `convertMedia_libFinalize.sh` | Post-win metadata, timestamp sync, ledger writes, and `_cvMkeepBest` renaming | `finalize_single_winner()`, `finalize_dual_winners()`, `finalize_original_winner()` | `libMetadata.sh`, `libLog.sh`, `libMsg.sh` |
-| `convertMedia_libMetadata.sh` | `exiftool` XMP description stamping & verification | `apply_conversion_metadata()`, `get_metadata_description()`, `validate_metadata_stamp()` | `libCfg.sh` (`IGNORE_ORIG_METADATA`) |
+| `convertMedia_libMetadata.sh` | `exiftool` native copy + deterministic XMP JSON envelope injection & order-/whitespace-proof verification | `build_xmp_metadata_payload()`, `apply_conversion_metadata()`, `get_metadata_description()`, `validate_metadata_stamp()` | `libCfg.sh`, `libSidecar.sh` |
+| `convertMedia_libSidecar.sh` | Pre-conversion `-G1` non-thumbnail JSON extraction & `_metadata.json` / `_keep.json` promotion | `extract_source_metadata_json()`, `cleanup_source_metadata_json()`, `finalize_metadata_sidecar()` | `libCfg.sh` (`IGNORE_ORIG_METADATA`) |
 | `convertMedia_libLog.sh` | Session logging & sidecar ledger generation | `initialize_log()`, `log_message()`, `write_transaction_info()` | `libCfg.sh` (`LOG_FILE`) |
 | `convertMedia_libMsg.sh` | ANSI terminal UI banners, help text, progress/status output | `show_help()`, `print_startup_banner()`, `print_scan_results()`, `print_skip_*()`, `print_processing_status()`, `print_winner_msg()`, `print_original_winner_msg()`, `print_interrupted_banner()`, `print_final_summary()` | `libCfg.sh` flags |
 | `convertMedia_libTrashCore.sh` | Safe file archival helper (supports `--dry-run`) | `archive_to_trash()` | `libCfg.sh` (`TRASH_DIR`), `DRY_RUN_MODE` |
@@ -28,6 +29,8 @@
 * **Sidecar Ledgers:**
   * `<file>.convertMedia_info.txt`: Written when AVIF and/or WebP beats `threshold_size`. Contains `source_file`, `detected_codec`, `original_bytes`, `avif_bytes`, `webp_bytes`, `winning_format`.
   * `<file>.convertMedia_KEEP.txt`: Written when original beats compression targets; original file is renamed to `<base>_cvMkeepBest.<ext>`.
+  * `<converted>_metadata.json`: Compact single-line `-G1` non-thumbnail metadata sidecar kept when XMP envelope verification succeeds (trash-eligible under `--trash*`).
+  * `<converted>_keep.json`: Preserved permanently beside the converted image when XMP write or verification fails (ignored by `--trash*`).
 * **Find Depth Rule:** All `find` commands across `libScan.sh`, `libTrashPost.sh`, `libTrashBigger.sh`, and `libFixKeep.sh` evaluate `${RECURSIVE_MODE:-false}`—inserting `-maxdepth 1` immediately after `.` when `false`.
 
 ## Quick Upload Guide for Future AI Sessions
@@ -36,5 +39,5 @@ Upload `convertMedia_AI-Context-ProjectManagement.md` and this map (`convertMedi
 * **File scanning / directory traversal:** `convertMedia_libScan.sh`, `convertMedia_libTrashPost.sh`, `convertMedia_libTrashBigger.sh`, `convertMedia_libFixKeep.sh`
 * **Encoding quality / codecs / alpha transparency:** `convertMedia_libEngine.sh`, `convertMedia_libCfg.sh`
 * **Savings thresholds / winner logic / renaming:** `convertMedia_libFormat.sh`, `convertMedia_libFinalize.sh`, `convertMedia.sh`
-* **Metadata / ExifTool behavior:** `convertMedia_libMetadata.sh`, `convertMedia_libFinalize.sh`
+* **Metadata / ExifTool behavior:** `convertMedia_libMetadata.sh`, `convertMedia_libSidecar.sh`, `convertMedia_libFinalize.sh`
 * **Cleanup / `--trash*` / `--fixkeep` behavior:** `convertMedia_libTrashCore.sh`, `convertMedia_libTrashPost.sh`, `convertMedia_libTrashBigger.sh`, `convertMedia_libFixKeep.sh`

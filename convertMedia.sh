@@ -20,6 +20,7 @@ MSG_FILE="${SCRIPT_DIR}/convertMedia_libMsg.sh"
 FRMT_FILE="${SCRIPT_DIR}/convertMedia_libFormat.sh"
 FINL_FILE="${SCRIPT_DIR}/convertMedia_libFinalize.sh"
 META_FILE="${SCRIPT_DIR}/convertMedia_libMetadata.sh"
+SIDE_FILE="${SCRIPT_DIR}/convertMedia_libSidecar.sh"
 SCAN_FILE="${SCRIPT_DIR}/convertMedia_libScan.sh" # <-- New File Integrated
 
 # Split Trash Architecture Module Components
@@ -29,7 +30,7 @@ TRSH_BIGG="${SCRIPT_DIR}/convertMedia_libTrashBigger.sh"
 FIXK_FILE="${SCRIPT_DIR}/convertMedia_libFixKeep.sh"
 
 # Validate all runtime dependency components are physically present
-for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$FRMT_FILE" "$FINL_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$FIXK_FILE" "$META_FILE" "$SCAN_FILE"; do
+for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$FRMT_FILE" "$FINL_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$FIXK_FILE" "$META_FILE" "$SIDE_FILE" "$SCAN_FILE"; do
     if [ ! -f "$f" ]; then
         echo "Fatal Error: Missing critical library component at $f"
         exit 1
@@ -49,6 +50,7 @@ source "$TRSH_AVIF"
 source "$TRSH_BIGG"
 source "$FIXK_FILE"
 source "$META_FILE"
+source "$SIDE_FILE"
 source "$SCAN_FILE"
 
 trap cleanup_handler SIGINT SIGTERM
@@ -120,6 +122,8 @@ for file in "${files[@]}"; do
     print_processing_status "$CURRENT_INDEX" "$TOTAL_FILES" "$file" "$REAL_FORMAT"
     
     START_FILE_TIME=$(date +%s)
+    SOURCE_META_JSON="${FILENAME}_metadata.json"
+    extract_source_metadata_json "$file" "$SOURCE_META_JSON"
     ORIG_SIZE=$(wc -c < "$file" | tr -d '[:space:]')
     THRESHOLD_SIZE=$(( ORIG_SIZE * (100 - MIN_SAVINGS_PERCENT) / 100 ))
     log_message "--- Optimizing: $file [Format: $REAL_FORMAT] ---"
@@ -164,6 +168,7 @@ for file in "${files[@]}"; do
                                    "$AVIF_SIZE" "$WEBP_SIZE" "$AVIF_LOG_SIZE" "$WEBP_LOG_SIZE" "$INFO_FILE" "$KEEP_FILE" \
                                    "$DELETE_ORIGINALS" "$KEEP_ALL_CONVERSIONS"
     
+    cleanup_source_metadata_json "$SOURCE_META_JSON"
     export CURRENT_AVIF_FILE=""
     export CURRENT_WEBP_FILE=""
     FILE_DURATION=$(( $(date +%s) - START_FILE_TIME ))

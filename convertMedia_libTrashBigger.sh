@@ -61,10 +61,12 @@ execute_trash_bigger_sweep() {
 
             if [ "$webp_bytes" -gt "$avif_bytes" ]; then
                 archive_to_trash "$webp_path"
+                if [[ -f "${webp_path%.*}_metadata.json" && ! -f "$avif_path" ]]; then archive_to_trash "${webp_path%.*}_metadata.json"; fi
                 if [ "${DRY_RUN_MODE:-false}" = false ]; then echo -e "  \033[33m[Bigger WebP]\033[0m $webp_path ($webp_bytes B) > AVIF ($avif_bytes B) -> ${TRASH_DIR}/"; fi
                 cleaned_count=$((cleaned_count + 1))
             elif [ "$avif_bytes" -gt "$webp_bytes" ]; then
                 archive_to_trash "$avif_path"
+                if [[ -f "${avif_path%.*}_metadata.json" && ! -f "$webp_path" ]]; then archive_to_trash "${avif_path%.*}_metadata.json"; fi
                 if [ "${DRY_RUN_MODE:-false}" = false ]; then echo -e "  \033[33m[Bigger AVIF]\033[0m $avif_path ($avif_bytes B) > WebP ($webp_bytes B) -> ${TRASH_DIR}/"; fi
                 cleaned_count=$((cleaned_count + 1))
             fi
@@ -136,6 +138,7 @@ execute_trash_avif_sweep() {
 
             if [ "$avif_bytes" -gt "$ceiling_size" ]; then
                 archive_to_trash "$avif_path"
+                if [[ -f "${avif_path%.*}_metadata.json" && ! -f "$webp_path" ]]; then archive_to_trash "${avif_path%.*}_metadata.json"; fi
                 if [ "${DRY_RUN_MODE:-false}" = false ]; then echo -e "  \033[1;31m[Trash AVIF]\033[0m $avif_path ($avif_bytes B) failed threshold vs WebP ($webp_bytes B) -> ${TRASH_DIR}/"; fi
                 avif_trashed=$((avif_trashed + 1))
             else
