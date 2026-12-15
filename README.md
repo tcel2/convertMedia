@@ -85,3 +85,17 @@ bash ./patch_self.sh --source-dir ~/downloads --name fix.patch
 4. **Automatic cleanup:** Applied patches (`.old`), rejected patches (`.fail`), discarded patches (`.trashed`), and `.orig` backups are automatically moved to `.trash/` inside that project folder.
 
 **Environment overrides:** `PATCH_SOURCE_DIR` (default `/storage/emulated/0/Download`), `PATCH_DEFAULT_NAME` (default `update.patch`), `PATCH_BACKUP_SUFFIX` (default `.orig`).
+
+## Reusable by Other Projects
+
+Besides `patch_self.sh`, several companion utilities, Termux wrappers, and AI workflow files in this repository are project-agnostic and can be copied into other repositories:
+
+| File | Category | Reusability Notes |
+| :--- | :--- | :--- |
+| `patch_self.sh` | Patching CLI | Drop-in interactive `patch -p1` manager with inbox auto-staging, duplicate detection, dry-run, `bash -n` syntax checks, and `.trash/` cleanup. |
+| `AI-Context_promptAddon-percentRemaining.txt` | AI Workflow | Drop-in prompt addon instructing AI assistants to append a conservative remaining chat capacity estimate to every reply. |
+| `tmp_generateUpdatePatch.py` | Patching Helper | Reusable scratchpad script for pasting and executing Python `update.patch` generators when a direct download attachment does not render. |
+| `convertMedia_AI-Context-ProjectManagement.md` | AI Workflow | Adaptable AI patch-delivery protocol (selective file uploads, multi-part splitting, sandbox verification, and `update.patch` output). |
+| `convertMedia_AI-NextTask_TODO.txt` | AI Workflow | Reusable handoff scratchpad pattern for carrying task recovery summaries between AI chat sessions. |
+| `wrapper_at_temux_home_bin/convertMedia.sh` | Termux Wrapper | Minimal `$HOME/bin` `PATH` launcher template for invoking scripts stored on Android `/storage/emulated/0` from any directory. |
+| `termux-patch-handler.sh` | Patching CLI (Draft) | Experimental multi-project Termux patch dispatcher (file or `http(s)://` URL); currently disabled via early `exit` pending testing. |

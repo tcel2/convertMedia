@@ -32,6 +32,20 @@
 | `convertMedia_libTrashBigger.sh` | Standalone `--trash-bigger` and `--trash-avif` sweeps | `execute_trash_bigger_sweep()`, `execute_trash_avif_sweep()` (both respect `RECURSIVE_MODE`) | `libTrashCore.sh`, `libMetadata.sh`, `libCfg.sh` |
 | `convertMedia_libFixKeep.sh` | Standalone `--fixkeep` retroactive KEEP-ledger & `_cvMkeepBest` repair sweep | `execute_fix_keep_sweep()` (respects `RECURSIVE_MODE`) | `libCore.sh`, `libCfg.sh` |
 
+## Reusable by Other Projects
+
+Several files in this repository are project-agnostic and can be copied directly into other Bash, Termux, or AI-assisted repositories with zero or minimal adaptation:
+
+| File | Reusability Scope | How to Reuse in Another Project |
+| :--- | :--- | :--- |
+| `patch_self.sh` | **Drop-in standalone** (Bash + GNU `patch`) | Copy into the root of any Bash/Git repository and run `bash ./patch_self.sh` (or wire a `--patch-self` CLI flag) to stage, preview, dry-run, `bash -n` validate, and apply `update.patch` files while archiving artifacts in `.trash/`. |
+| `AI-Context_promptAddon-percentRemaining.txt` | **Drop-in AI prompt addon** (any project) | Attach alongside your project's AI instructions in any chat session to append a conservative remaining chat capacity estimate at the end of every response. |
+| `tmp_generateUpdatePatch.py` | **Drop-in local fallback runner** (any project using `.patch` workflows) | Copy into any repository root as a reusable scratchpad for pasting and executing sandbox Python `update.patch` generators when a chat attachment link fails to render. |
+| `convertMedia_AI-Context-ProjectManagement.md` | **Template / adaptable protocol** | Adapt the project name and target environment section to enforce selective file uploads, multi-part patch splitting, sandbox diff validation, and downloadable `update.patch` delivery in any AI-assisted repository. |
+| `convertMedia_AI-NextTask_TODO.txt` | **Pattern / adaptable scratchpad** | Copy (or rename to `<project>_AI-NextTask_TODO.txt`) as a persistent recovery handoff buffer for pasting `"summarize my last patch request..."` summaries between AI chat sessions. |
+| `wrapper_at_temux_home_bin/convertMedia.sh` | **Template wrapper** (Termux Android) | Copy to `$HOME/bin/<other-project>.sh`, update the `exec bash /path/to/<other-project>.sh "$@"` target path, and `chmod +x` it so scripts stored on `/storage/emulated/0` can be invoked globally via `PATH`. |
+| `termux-patch-handler.sh` | **Draft / experimental dispatcher** (Termux Android) | Once tested and enabled (currently disabled via early `exit`), provides a centralized multi-project patch dispatcher under `/storage/emulated/0/DriveSyncFiles/bin/` supporting local `.patch` files or `http(s)://` URLs. |
+
 ## Shared Global State & Contracts
 * **CLI State Flags:** `DELETE_ORIGINALS`, `TRASH_MODE_ONLY`, `TRASH_BIGGER_ONLY`, `TRASH_AVIF_ONLY`, `FIX_KEEP_ONLY`, `DISABLE_AVIF`, `KEEP_ALL_CONVERSIONS`, `DRY_RUN_MODE`, `RECURSIVE_MODE`.
 * **MediaStore Queue:** `MEDIA_SCAN_PATHS` array in `libCore.sh` accumulates created, renamed, and deleted/trashed media paths, flushed once at batch completion (before optional `--trash`) and after `--trash*` / `--fixkeep` sweeps via `flush_termux_media_scan()`.
