@@ -7,8 +7,13 @@
 
 | File | Role | Key Exports / Functions | Depends On |
 | :--- | :--- | :--- | :--- |
-| `README.md` | GitHub repository overview, AI-generation disclosure, Termux test environment & CLI usage | None | None |
-| `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, backup cleanup) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | None |
+| `README.md` | GitHub repository overview, AI-generation disclosure, Termux `~/bin` wrapper setup, CLI usage & multi-project `patch_self.sh` guide | None | None |
+| `LICENSE.txt` | Short repository license notice / summary | None | None |
+| `LICENSE-APACHE-2.0.txt` | Full Apache License 2.0 legal text | None | None |
+| `convertMedia_AI-NextTask_TODO.txt` | Scratchpad file for pasting the `"summarize my last patch request so I can re-request in another chat."` recovery summary when continuing a task in a new chat | None | None |
+| `wrapper_at_temux_home_bin/convertMedia.sh` | Termux `$HOME/bin` `PATH` wrapper forwarding CLI arguments to the repository's `convertMedia.sh` | `exec bash /storage/emulated/0/DriveSyncFiles/bin/convertMedia/convertMedia.sh "$@"` | `convertMedia.sh` |
+| `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, `.trash/` archival) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | None |
+| `termux-patch-handler.sh` | Untested/draft Termux URL-or-file multi-project patch dispatcher (currently disabled via early `exit`) | Standalone draft CLI script | None |
 | `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags (`--patch-self` early hook), sources all 14 libraries, orchestrates scan -> encode -> evaluate -> summary -> `termux-media-scan` | All 14 `convertMedia_lib*.sh` modules + `patch_self.sh` |
 | `convertMedia_libCfg.sh` | Global default configuration | `MIN_SAVINGS_PERCENT`, `QUALITY_AVIF_IMG`, `QUALITY_AVIF_GIF`, `PRESET_AVIF`, `QUALITY_WEBP_IMG`, `LOG_FILE`, `TRASH_DIR`, `IGNORE_ORIG_METADATA`, `RECURSIVE_MODE` | None |
 | `convertMedia_libCore.sh` | Process lifecycle, dependency checks, ETA, animation probe, batch `termux-media-scan` flush, post-run prompt | `record_media_scan_path()`, `flush_termux_media_scan()`, `cleanup_handler()`, `verify_dependencies()`, `calculate_eta()`, `check_if_animated()`, `prompt_post_conversion_trash()` | `libMsg.sh` (`print_interrupted_banner`) |

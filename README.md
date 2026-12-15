@@ -10,7 +10,7 @@ A modular Bash CLI utility for batch-optimizing legacy image and animation asset
 - **3-Method Alpha Transparency Pipeline:** Automatically probes pixel-level transparency (`ffprobe` + `alphaextract`) and falls back across three AVIF encoding methods if alpha channels are dropped.
 - **Metadata & Timestamp Preservation:** Copies EXIF/XMP/IPTC tags from source assets into winning files using `exiftool -tagsFromFile ... -all:all` (unless `IGNORE_ORIG_METADATA=true`), stamps an XMP conversion note, and clones original modification timestamps via `touch -r`.
 - **Safe Transaction Ledgers & Cleanup Sweeps:** Writes `.convertMedia_info.txt` and `.convertMedia_KEEP.txt` receipts so originals aren't deleted by default (`-d` required) and can be safely audited or archived to `.trash/` via `--trash`, `--trash-bigger`, `--trash-avif`, and `--fixkeep`.
-- **Generic Self-Patching Manager (`patch_self.sh`):** Includes a standalone, project-agnostic patch applier that pulls `update.patch` from your download inbox into the project folder, previews changes, runs dry-run + `bash -n` checks, and can also be invoked via `--patch-self`.
+- **Generic Self-Patching Manager (`patch_self.sh`):** Includes a standalone, project-agnostic patch applier that pulls `update.patch` from your download inbox into the project folder, previews changes, runs dry-run + `bash -n` checks, archives backups/artifacts into `.trash/`, and can also be invoked from anywhere via `--patch-self`.
 
 ## Tested Environment & Dependencies
 
@@ -25,10 +25,26 @@ Tested on **Termux (Android)** using:
 pkg install bash ffmpeg libavif perl-image-exiftool findutils patch
 ```
 
+## Termux `~/bin` Wrapper Setup (`PATH`)
+
+Android shared storage (`/storage/emulated/0`) does not support executable permissions (`chmod +x`). To run `convertMedia.sh` from any media directory without typing its full path, copy the wrapper script into Termux's internal `$HOME/bin` folder and ensure `$HOME/bin` is in your `PATH`:
+
+```bash
+mkdir -p "$HOME/bin"
+cp ./wrapper_at_temux_home_bin/convertMedia.sh "$HOME/bin/convertMedia.sh"
+chmod +x "$HOME/bin/convertMedia.sh"
+
+# Add $HOME/bin to PATH in ~/.bashrc if not already present:
+grep -qxF 'export PATH="$HOME/bin:$PATH"' ~/.bashrc || echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+*(Edit the target path inside `$HOME/bin/convertMedia.sh` if your repository lives somewhere other than `/storage/emulated/0/DriveSyncFiles/bin/convertMedia`.)*
+
 ## Usage
 
 ```bash
-bash ./convertMedia.sh [options]
+convertMedia.sh [options] #bash /path/to/convertMedia.sh [options]
 ```
 
 | Flag | Description |
@@ -49,11 +65,23 @@ bash ./convertMedia.sh [options]
 `patch_self.sh` is a self-contained, project-agnostic utility that can be dropped into the root directory of **any** Bash/Git repository to safely apply unified diff (`.patch`) updates:
 
 ```bash
-# Default: checks ./update.patch first, or moves it from /storage/emulated/0/Download/update.patch
+# In convertMedia (from any directory via the ~/bin wrapper, or from project root):
 convertMedia.sh --patch-self #bash ./patch_self.sh
 
 # Override inbox directory or patch filename:
 bash ./patch_self.sh --source-dir ~/downloads --name fix.patch
 ```
+
+### Using `patch_self.sh` in Other Projects
+
+1. **Install into target project:** Copy `patch_self.sh` into the root directory of any other repository (alongside its `.git/` folder or main scripts).
+2. **Stage a patch:** Place `update.patch` in that project's root folder or save it to your inbox folder (`/storage/emulated/0/Download/update.patch`).
+3. **Run from that project's root folder:**
+   ```bash
+   cd /path/to/other-project
+   bash ./patch_self.sh
+   ```
+   *(Optional)* Add a `--patch-self` hook in your other project's main CLI script—or create a small `$HOME/bin/<other-project>.sh` wrapper—so you can trigger it from any working directory without `cd`-ing first.
+4. **Automatic cleanup:** Applied patches (`.old`), rejected patches (`.fail`), discarded patches (`.trashed`), and `.orig` backups are automatically moved to `.trash/` inside that project folder.
 
 **Environment overrides:** `PATCH_SOURCE_DIR` (default `/storage/emulated/0/Download`), `PATCH_DEFAULT_NAME` (default `update.patch`), `PATCH_BACKUP_SUFFIX` (default `.orig`).

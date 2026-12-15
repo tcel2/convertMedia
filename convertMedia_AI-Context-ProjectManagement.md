@@ -25,7 +25,7 @@
 * On the **final part** (`Part Y of Y`), confirm completion (`✅ Patching complete — safe to test and commit`) and include updates to `convertMedia_AI-Context-FilesRelationship.md` if modules were added, split, or removed.
 
 ### 3. Pre-Generation Recovery Reminder & Mandatory Downloadable `.patch` Output
-* **Pre-Generation Recovery Reminder:** Before generating and attaching any `update.patch` file, always remind the user in chat text that they can ask to summarize their last patch request so they can re-request it in another chat if patch generation fails, displaying the exact reusable prompt inside a copyable fenced code block:
+* **Pre-Generation Recovery Reminder:** Before generating and attaching any `update.patch` file, always remind the user in chat text that they can ask to summarize their last patch request (to paste into `convertMedia_AI-NextTask_TODO.txt` and re-request in another chat if patch generation fails), displaying the exact reusable prompt inside a copyable fenced code block:
   ```text
   summarize my last patch request so I can re-request in another chat.
   ```
