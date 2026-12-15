@@ -13,10 +13,11 @@
 ## Mandatory AI Workflow for All File Creations & Edits
 
 ### 1. Session Initialization & Selective File Request
-* When the user uploads `convertMedia_AI-Context-ProjectManagement.md` and `convertMedia_AI-Context-FilesRelationship.md` (along with optional prompt addon `AI-Context_promptAddon-percentRemaining.txt` when attached):
+* When the user uploads `convertMedia_AI-Context-ProjectManagement.md` and `convertMedia_AI-Context-FilesRelationship.md` (along with optional `AI-Context_promptAddon-percentRemaining.txt` or `convertMedia_AI-NextTask_TODO.txt` when attached):
   1. If `AI-Context_promptAddon-percentRemaining.txt` is uploaded in the session, immediately adopt and follow all instructions inside it (such as appending the remaining chat capacity estimate to every response).
-  2. Acknowledge that you will deliver file creations and modifications as **downloadable unified `.patch` file(s)** compatible with Termux `patch -p1` (splitting into small sequential parts whenever a task touches 3+ files or ~150+ lines).
-  3. Identify the exact subset of `.sh` or `.md` files needed for the user's request using the dependency map and ask the user to upload only those files.
+  2. If `convertMedia_AI-NextTask_TODO.txt` is uploaded and non-empty, analyze its contents, identify any additional files needed from the dependency map, and ask the user for confirmation before applying it (and when generating `update.patch` for that task, include a hunk emptying `convertMedia_AI-NextTask_TODO.txt`).
+  3. Acknowledge that you will deliver file creations and modifications as **downloadable unified `.patch` file(s)** compatible with Termux `patch -p1` (splitting into small sequential parts whenever a task touches 3+ files or ~150+ lines).
+  4. Identify the exact subset of `.sh` or `.md` files needed for the user's request using the dependency map and ask the user to upload only those files.
 
 ### 2. Multi-Part Split Patch Protocol (Preventing Output Timeouts)
 * **When to Split:** Whenever a task creates or modifies **3 or more files** or involves **~150+ lines** of total file payload, split the work into small sequential parts (**1–2 files per patch**, delivered as `update.patch` one part per turn).
@@ -31,7 +32,7 @@
   summarize my last patch request so I can re-request in another chat.
   ```
 * **Explicit File Output Trigger:** Whenever a request involves creating, editing, or deleting **any** repository file (including `.sh`, `.md`, documentation, or config files), **ALWAYS invoke the Python execution sandbox to generate and attach a physical downloadable `update.patch` file**.
-* **Sandbox Fallback Notice & Runner Script:** Whenever reporting that `update.patch` has been generated (e.g., *"I have generated `update.patch`"*), always append `(or run python3 tmp_generateUpdatePatch.py with the code at the end)` and include the self-contained Python generator script at the end of the response so the user can materialize `update.patch` locally if the chat UI does not render a direct file download link.
+* **On-Demand `tmp_generateUpdatePatch.py` Fallback:** Do **not** print a duplicate copy of the Python generator script at the end of every patch response (to conserve output tokens and avoid timeouts, as the collapsed sandbox tool accordion already shows the executed script). Only provide a standalone `tmp_generateUpdatePatch.py` script (writing `update.patch` in the current directory) along with the runner command `pyTmp=tmp_generateUpdatePatch.py; python3 "$pyTmp" && [ -s update.patch ] && cp -vf "$pyTmp" .trash/ && : > "$pyTmp"` in a copyable fenced `bash` block if the user reports that the downloadable `update.patch` attachment failed to render.
 * **Never** output raw diff blocks inline in chat text as a substitute for a downloadable `.patch` file attachment or the `tmp_generateUpdatePatch.py` Python generator fallback.
 * Deliver each step's changes inside **one unified diff (`diff -u`) `update.patch` file** rather than full file rewrites or `.zip` archives.
 * Use standard `a/<filename>` and `b/<filename>` headers (and `--- /dev/null` when creating new files) so `patch -p1` works out of the box.
