@@ -1,4 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
+
+echo "not tested"
+exit
+
 set -euo pipefail
 
 BASE_DIR="/storage/emulated/0/DriveSyncFiles/bin"

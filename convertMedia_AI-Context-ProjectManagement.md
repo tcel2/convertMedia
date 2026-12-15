@@ -1,7 +1,7 @@
 # convertMedia — AI Project Management & Patch Delivery Protocol
 
 ## Target Environment & Constraints
-* **Runtime Platform:** Termux on Android (`bash`, GNU `patch`, `find`, `ffmpeg`, `ffprobe`, `exiftool`, `avifenc`).
+* **Runtime Platform:** Termux on Android (`bash`, GNU `patch`, `find`, `ffmpeg`, `ffprobe`, `exiftool`, `avifenc`). Note: `/storage/emulated/0` does not support `chmod +x`, so scripts must be invoked via `bash ./<script>.sh`.
 * **Archive Handling:** Do not ask the user to upload `.tar` or `.zip` archives (archive contents are not auto-extracted in this chat environment).
 * **Upload Limit Strategy:** Request **only** the specific `.sh` or `.md` files required for the active task based on `convertMedia_AI-Context-FilesRelationship.md` (maximum 10 files per upload).
 * **Module Size Guideline:** Keep individual `.sh` modules small and single-purpose (ideally **80–120 lines**) so future patches touch minimal code and avoid tool-payload timeouts.
@@ -41,7 +41,7 @@
   3. Run `bash -n` (if `bash` is available) or syntax validation on all patched `.sh` files.
 
 ### 5. Termux Apply Instructions
-* Always conclude patch responses with the ready-to-run interactive Termux one-liner assuming the user is already in `./`:
+* Always conclude patch responses with the ready-to-run command using `bash ./patch_self.sh` assuming the user is already in `./`:
   ```bash
-  if patch -p1 --dry-run < /storage/emulated/0/Download/update.patch; then read -r -p "all ok, apply? [y/N]: " ans && [[ "$ans" =~ ^[yY]$ ]] && patch -p1 -b < /storage/emulated/0/Download/update.patch && mv -vf /storage/emulated/0/Download/update.patch /storage/emulated/0/Download/update.patch.old; else mv -vf /storage/emulated/0/Download/update.patch /storage/emulated/0/Download/update.patch.fail; fi
+  bash ./patch_self.sh
   ```
