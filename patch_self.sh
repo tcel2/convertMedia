@@ -219,13 +219,17 @@ collect_candidate_patches() {
     [[ "$PATCH_DEFAULT_NAME" == *.* ]] && ext=".${PATCH_DEFAULT_NAME##*.}"
     local hits=()
     mapfile -d '' hits < <(
-        find "$SCRIPT_DIR" -maxdepth 1 -type f \( -name "$PATCH_DEFAULT_NAME" -o -name "${stem} (*)${ext}" \) -print0 2>/dev/null
-        [[ -d "${PATCH_SOURCE_DIR%/}" ]] && find "${PATCH_SOURCE_DIR%/}" -maxdepth 1 -type f \( -name "$PATCH_DEFAULT_NAME" -o -name "${stem} (*)${ext}" \) -print0 2>/dev/null
+        find "$SCRIPT_DIR" -maxdepth 1 -type f \( -name "$PATCH_DEFAULT_NAME" -o -name "${stem} (*)${ext}" \) -print0 2>/dev/null || true
+        if [[ -d "${PATCH_SOURCE_DIR%/}" ]]; then
+            find "${PATCH_SOURCE_DIR%/}" -maxdepth 1 -type f \( -name "$PATCH_DEFAULT_NAME" -o -name "${stem} (*)${ext}" \) -print0 2>/dev/null || true
+        fi
     )
     CANDIDATE_PATCHES=()
-    [[ "${#hits[@]}" -gt 0 ]] && mapfile -d '' CANDIDATE_PATCHES < <(
-        for f in "${hits[@]}"; do printf '%015d\t%s\0' "$(stat -c '%Y' "$f" 2>/dev/null || echo 0)" "$f"; done | sort -z -k1,1n | cut -z -f2-
-    )
+    if [[ "${#hits[@]}" -gt 0 ]]; then
+        mapfile -d '' CANDIDATE_PATCHES < <(
+            for f in "${hits[@]}"; do printf '%015d\t%s\0' "$(stat -c '%Y' "$f" 2>/dev/null || echo 0)" "$f"; done | sort -z -k1,1n | cut -z -f2-
+        )
+    fi
 }
 
 stage_patch_file() {
