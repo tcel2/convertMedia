@@ -18,15 +18,19 @@ execute_trash_bigger_sweep() {
         depth_args=(-maxdepth 1)
     fi
 
-    local find_args=( . "${depth_args[@]}" -type f -iname "*.webp" ! -path "./${TRASH_DIR}/*" -print0 )
+    local find_args=( . "${depth_args[@]}" -path "./${TRASH_DIR}" -prune -o -type f -iname "*.webp" -print0 )
     local webp_files=()
     mapfile -d '' webp_files < <(find "${find_args[@]}")
+    local total_candidates=${#webp_files[@]}
+    echo "Found ${total_candidates} WebP candidate(s) to evaluate."
 
     local cleaned_count=0
+    local current_index=0
     local webp_path base_path avif_path webp_bytes avif_bytes
     local is_valid_pair
 
     for webp_path in "${webp_files[@]}"; do
+        current_index=$((current_index + 1))
         base_path="${webp_path%.*}"
         avif_path="${base_path}.avif"
 
@@ -37,6 +41,8 @@ execute_trash_bigger_sweep() {
                 continue
             fi
         fi
+
+        echo -e "  \033[36m[${current_index} / ${total_candidates}]\033[0m Evaluating pair: ${base_path}"
 
         # Audit validation logic with safe ledger fallback
         is_valid_pair=false
@@ -92,15 +98,19 @@ execute_trash_avif_sweep() {
         depth_args=(-maxdepth 1)
     fi
 
-    local find_args=( . "${depth_args[@]}" -type f -iname "*.webp" ! -path "./${TRASH_DIR}/*" -print0 )
+    local find_args=( . "${depth_args[@]}" -path "./${TRASH_DIR}" -prune -o -type f -iname "*.webp" -print0 )
     local webp_files=()
     mapfile -d '' webp_files < <(find "${find_args[@]}")
+    local total_candidates=${#webp_files[@]}
+    echo "Found ${total_candidates} WebP candidate(s) to evaluate."
 
     local avif_scanned=0 avif_trashed=0 avif_retained=0
+    local current_index=0
     local webp_path base_path avif_path webp_bytes avif_bytes ceiling_size
     local is_valid_pair
 
     for webp_path in "${webp_files[@]}"; do
+        current_index=$((current_index + 1))
         base_path="${webp_path%.*}"
         avif_path="${base_path}.avif"
 
@@ -111,6 +121,8 @@ execute_trash_avif_sweep() {
                 continue; 
             fi
         fi
+
+        echo -e "  \033[36m[${current_index} / ${total_candidates}]\033[0m Evaluating pair: ${base_path}"
 
         # Audit validation logic with safe ledger fallback
         is_valid_pair=false

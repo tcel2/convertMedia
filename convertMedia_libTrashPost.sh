@@ -22,8 +22,8 @@ execute_trash_sweep_generic() {
         depth_args=(-maxdepth 1)
     fi
 
-    local find_info=( . "${depth_args[@]}" -type f -name "*.convertMedia_info.txt" ! -path "./${TRASH_DIR}/*" -print0 )
-    local find_keep=( . "${depth_args[@]}" -type f -name "*.convertMedia_KEEP.txt" ! -path "./${TRASH_DIR}/*" -print0 )
+    local find_info=( . "${depth_args[@]}" -path "./${TRASH_DIR}" -prune -o -type f -name "*.convertMedia_info.txt" -print0 )
+    local find_keep=( . "${depth_args[@]}" -path "./${TRASH_DIR}" -prune -o -type f -name "*.convertMedia_KEEP.txt" -print0 )
 
     local info_files=()
     local keep_files=()
@@ -32,6 +32,7 @@ execute_trash_sweep_generic() {
     
     local processed_ledgers=${#info_files[@]}
     local fallback_ledgers=${#keep_files[@]}
+    echo "Found ${processed_ledgers} conversion ledger(s) and ${fallback_ledgers} KEEP ledger(s)."
     
     local count_single_avif=0
     local count_single_webp=0
@@ -43,15 +44,18 @@ execute_trash_sweep_generic() {
     
     local ledgers_trashed_count=0
     local missing_conversion_count=0
+    local current_index=0
     
     local info_path source_file winning_format base_path
     local has_avif has_webp
     
     for info_path in "${info_files[@]}"; do
         if [ ! -f "$info_path" ]; then continue; fi
+        current_index=$((current_index + 1))
         
         source_file=$(grep "^source_file" "$info_path" | cut -d':' -f2- | xargs)
         winning_format=$(grep "^winning_format" "$info_path" | cut -d':' -f2- | xargs)
+        echo -e "  \033[36m[${current_index} / ${processed_ledgers}]\033[0m Processing: ${source_file:-$info_path}"
         
         case "$winning_format" in
             "AVIF")             count_single_avif=$((count_single_avif + 1)) ;;
@@ -64,32 +68,18 @@ execute_trash_sweep_generic() {
             has_avif=false
             has_webp=false
             
-            # Check AVIF files
-            if [[ -f "${base_path}.avif" ]]; then
-                if validate_metadata_stamp "${base_path}.avif" || [ "${IGNORE_ORIG_METADATA:-false}" = true ]; then
-                    has_avif=true
-                elif [[ -f "$info_path" ]]; then
-                    has_avif=true
-                fi
-            elif [[ -f "${base_path}_ani.avif" ]]; then
-                if validate_metadata_stamp "${base_path}_ani.avif" || [ "${IGNORE_ORIG_METADATA:-false}" = true ]; then
-                    has_avif=true
-                elif [[ -f "$info_path" ]]; then
-                    has_avif=true
-                fi
+            # Check AVIF files (presence verified alongside valid ledger receipt)
+            if [[ -f "${base_path}.avif" || -f "${base_path}_ani.avif" ]]; then
+                has_avif=true
             fi
             
-            # Check WebP files
+            # Check WebP files (presence verified alongside valid ledger receipt)
             if [[ -f "${base_path}.webp" ]]; then
-                if validate_metadata_stamp "${base_path}.webp" || [ "${IGNORE_ORIG_METADATA:-false}" = true ]; then
-                    has_webp=true
-                elif [[ -f "$info_path" ]]; then
-                    has_webp=true
-                fi
+                has_webp=true
             fi
             
             if [ "$has_avif" = false ] && [ "$has_webp" = false ]; then
-                echo -e "  \033[1;31m[Warning]\033[0m Converted asset missing or metadata invalid for $source_file! Retaining original."
+                echo -e "  \033[1;31m[Warning]\033[0m Converted asset missing for $source_file! Retaining original."
                 missing_conversion_count=$((missing_conversion_count + 1))
             else
                 archive_to_trash "$source_file"
