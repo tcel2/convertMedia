@@ -116,7 +116,7 @@ validate_and_run_generator_py() {
     fi
 
     echo -e "${C_CYAN}[Run]${C_RESET} Executing $(basename "$py_file")..."
-    python3 "$py_file" || { echo -e "${C_RED}[Error]${C_RESET} $(basename "$py_file") exited with error."; return 1; }
+    TMPDIR="${resolved_tmp:-${TMPDIR:-/tmp}}" python3 "$py_file" || { echo -e "${C_RED}[Error]${C_RESET} $(basename "$py_file") exited with error."; return 1; }
     [[ -s "$LOCAL_PATCH_FILE" ]] || { echo -e "${C_RED}[Error]${C_RESET} ${LOCAL_PATCH_FILE} not created or empty."; return 1; }
 
     mkdir -p "$TRASH_DIR"
