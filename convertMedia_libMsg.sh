@@ -26,6 +26,7 @@ show_help() {
     echo -e "  ${CLR_CYAN}--trash-avif${CLR_RESET}    Trash the AVIF if it fails to beat WebP size targets by MIN_SAVINGS_PERCENT."
     echo -e "  ${CLR_CYAN}--fixkeep${CLR_RESET}       Retroactively find older runtime winners and append _cvMkeepBest to assets."
     echo -e "  ${CLR_CYAN}--no-avif${CLR_RESET}       Skip AVIF encoding entirely."
+    echo -e "  ${CLR_CYAN}--no-tts${CLR_RESET}        Disable Termux TTS spoken notification after runs >${TTS_MIN_DURATION:-10}s."
     echo -e "  ${CLR_CYAN}--keep-all${CLR_RESET}      Keep BOTH WebP and AVIF files side-by-side if they both beat the original size."
     echo -e "  ${CLR_CYAN}--patch-self${CLR_RESET}    Invoke patch_self.sh in the script directory (passes any extra args through)."
     echo -e "  ${CLR_CYAN}-h, --help${CLR_RESET}      Show this help menu."

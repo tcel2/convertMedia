@@ -92,6 +92,7 @@ while [[ "$#" -gt 0 ]]; do
         --trash-avif)       TRASH_AVIF_ONLY=true; shift ;;
         --fixkeep)          FIX_KEEP_ONLY=true; shift ;;
         --no-avif)          DISABLE_AVIF=true; shift ;;
+        --no-tts)           export ENABLE_TTS=false; shift ;;
         --keep-all)         KEEP_ALL_CONVERSIONS=true; shift ;;
         --dry-run)          export DRY_RUN_MODE=true; shift ;;
         -h|--help)          show_help; exit 0 ;;
@@ -195,4 +196,5 @@ done
 TOTAL_DURATION=$(( $(date +%s) - START_BATCH_TIME ))
 print_final_summary "$TOTAL_FILES" "$((TOTAL_DURATION / 60))" "$((TOTAL_DURATION % 60))"
 flush_termux_media_scan
+notify_tts_completion "$TOTAL_DURATION"
 prompt_post_conversion_trash "$DELETE_ORIGINALS" "$RECURSIVE_MODE"

@@ -17,8 +17,8 @@
 | `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, `.trash/` archival) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | None |
 | `termux-patch-handler.sh` | Untested/draft Termux URL-or-file multi-project patch dispatcher (currently disabled via early `exit`) | Standalone draft CLI script | None |
 | `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags (`--patch-self` early hook), sources all 14 libraries, orchestrates scan -> encode -> evaluate -> summary -> `termux-media-scan` | All 14 `convertMedia_lib*.sh` modules + `patch_self.sh` |
-| `convertMedia_libCfg.sh` | Global default configuration | `MIN_SAVINGS_PERCENT`, `QUALITY_AVIF_IMG`, `QUALITY_AVIF_GIF`, `PRESET_AVIF`, `QUALITY_WEBP_IMG`, `LOG_FILE`, `TRASH_DIR`, `IGNORE_ORIG_METADATA`, `RECURSIVE_MODE` | None |
-| `convertMedia_libCore.sh` | Process lifecycle, dependency checks, ETA, animation probe, batch `termux-media-scan` flush, post-run prompt | `record_media_scan_path()`, `flush_termux_media_scan()`, `cleanup_handler()`, `verify_dependencies()`, `calculate_eta()`, `check_if_animated()`, `prompt_post_conversion_trash()` | `libMsg.sh` (`print_interrupted_banner`) |
+| `convertMedia_libCfg.sh` | Global default configuration | `MIN_SAVINGS_PERCENT`, `QUALITY_AVIF_IMG`, `QUALITY_AVIF_GIF`, `PRESET_AVIF`, `QUALITY_WEBP_IMG`, `LOG_FILE`, `TRASH_DIR`, `IGNORE_ORIG_METADATA`, `RECURSIVE_MODE`, `ENABLE_TTS`, `TTS_MIN_DURATION` | None |
+| `convertMedia_libCore.sh` | Process lifecycle, dependency checks, ETA, animation probe, batch `termux-media-scan` flush, TTS completion alert, post-run prompt | `record_media_scan_path()`, `flush_termux_media_scan()`, `notify_tts_completion()`, `cleanup_handler()`, `verify_dependencies()`, `calculate_eta()`, `check_if_animated()`, `prompt_post_conversion_trash()` | `libMsg.sh` (`print_interrupted_banner`), `libCfg.sh` (`ENABLE_TTS`, `TTS_MIN_DURATION`) |
 | `convertMedia_libScan.sh` | File discovery via `find` | `discover_target_assets()` (respects `RECURSIVE_MODE` via `-maxdepth 1`) | `libCfg.sh` (`RECURSIVE_MODE`) |
 | `convertMedia_libEngine.sh` | FFmpeg / `avifenc` encoding & alpha transparency verification | `encode_webp()`, `verify_pixel_transparency()`, `encode_avif()` (3-method alpha fallback pipeline) | `libLog.sh` (`log_message`), `libCfg.sh` |
 | `convertMedia_libFormat.sh` | Winner selection & format constraint resolution | `resolve_format_constraints()`, `evaluate_and_finalize_winners()` | `libCore.sh`, `libFinalize.sh` |
@@ -47,7 +47,7 @@ Several files in this repository are project-agnostic and can be copied directly
 | `termux-patch-handler.sh` | **Draft / experimental dispatcher** (Termux Android) | Once tested and enabled (currently disabled via early `exit`), provides a centralized multi-project patch dispatcher under `/storage/emulated/0/DriveSyncFiles/bin/` supporting local `.patch` files or `http(s)://` URLs. |
 
 ## Shared Global State & Contracts
-* **CLI State Flags:** `DELETE_ORIGINALS`, `TRASH_MODE_ONLY`, `TRASH_BIGGER_ONLY`, `TRASH_AVIF_ONLY`, `FIX_KEEP_ONLY`, `DISABLE_AVIF`, `KEEP_ALL_CONVERSIONS`, `DRY_RUN_MODE`, `RECURSIVE_MODE`.
+* **CLI State Flags:** `DELETE_ORIGINALS`, `TRASH_MODE_ONLY`, `TRASH_BIGGER_ONLY`, `TRASH_AVIF_ONLY`, `FIX_KEEP_ONLY`, `DISABLE_AVIF`, `KEEP_ALL_CONVERSIONS`, `DRY_RUN_MODE`, `RECURSIVE_MODE`, `ENABLE_TTS`.
 * **MediaStore Queue:** `MEDIA_SCAN_PATHS` array in `libCore.sh` accumulates created, renamed, and deleted/trashed media paths, flushed once at batch completion (before optional `--trash`) and after `--trash*` / `--fixkeep` sweeps via `flush_termux_media_scan()`.
 * **Sidecar Ledgers:**
   * `<file>.convertMedia_info.txt`: Written when AVIF and/or WebP beats `threshold_size`. Contains `source_file`, `detected_codec`, `original_bytes`, `avif_bytes`, `webp_bytes`, `winning_format`.

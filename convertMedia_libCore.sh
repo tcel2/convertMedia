@@ -145,3 +145,22 @@ prompt_post_conversion_trash() {
         fi
     fi
 }
+
+notify_tts_completion() {
+    local elapsed_seconds=${1:-0}
+    local message="${2:-termux: conversion completed}"
+    local min_duration=${TTS_MIN_DURATION:-10}
+
+    if [ "${ENABLE_TTS:-true}" != true ]; then
+        return 0
+    fi
+    if [ "${DRY_RUN_MODE:-false}" = true ]; then
+        return 0
+    fi
+    if [ "$elapsed_seconds" -le "$min_duration" ]; then
+        return 0
+    fi
+    if command -v termux-tts-speak &> /dev/null; then
+        termux-tts-speak "$message" &> /dev/null || true
+    fi
+}

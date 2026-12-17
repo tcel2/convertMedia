@@ -15,6 +15,8 @@ export QUALITY_WEBP_IMG=80
 export LOG_FILE="convertMedia.sh.log"
 export TRASH_DIR=".trash"
 export RECURSIVE_MODE=false
+export ENABLE_TTS=${ENABLE_TTS:-true}
+export TTS_MIN_DURATION=${TTS_MIN_DURATION:-10}
 
 # Added toggle to explicitly control original file metadata preservation
 export IGNORE_ORIG_METADATA=${IGNORE_ORIG_METADATA:-false}
