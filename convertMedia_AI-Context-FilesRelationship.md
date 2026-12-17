@@ -14,7 +14,8 @@
 | `AI-Context_promptAddon-percentRemaining.txt` | Cross-project AI prompt addon instructing the assistant to append a conservative remaining chat capacity estimate at the end of every response | None | None |
 | `tmp_generateUpdatePatch.py` | Scratchpad/runner script for pasting the sandbox Python patch generator when no direct file download link is rendered | Standalone Python script (`update.patch` generator) | None |
 | `wrapper_at_temux_home_bin/convertMedia.sh` | Termux `$HOME/bin` `PATH` wrapper forwarding CLI arguments to the repository's `convertMedia.sh` | `exec bash /storage/emulated/0/DriveSyncFiles/bin/convertMedia/convertMedia.sh "$@"` | `convertMedia.sh` |
-| `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, `.trash/` archival) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | None |
+| `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, `.trash/` archival) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | `patch_self.py` |
+| `patch_self.py` | AST write-target inspector & Termux `/tmp` path rewriter for fallback Python patch generator scripts | `main()` CLI (`<py_path> <expected_patch> <resolved_tmp>`) | None |
 | `termux-patch-handler.sh` | Untested/draft Termux URL-or-file multi-project patch dispatcher (currently disabled via early `exit`) | Standalone draft CLI script | None |
 | `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags (`--patch-self` early hook), sources all 14 libraries, orchestrates scan -> encode -> evaluate -> summary -> `termux-media-scan` | All 14 `convertMedia_lib*.sh` modules + `patch_self.sh` |
 | `convertMedia_libCfg.sh` | Global default configuration | `MIN_SAVINGS_PERCENT`, `QUALITY_AVIF_IMG`, `QUALITY_AVIF_GIF`, `PRESET_AVIF`, `QUALITY_WEBP_IMG`, `LOG_FILE`, `TRASH_DIR`, `IGNORE_ORIG_METADATA`, `RECURSIVE_MODE`, `ENABLE_TTS`, `TTS_MIN_DURATION` | None |
@@ -38,7 +39,7 @@ Several files in this repository are project-agnostic and can be copied directly
 
 | File | Reusability Scope | How to Reuse in Another Project |
 | :--- | :--- | :--- |
-| `patch_self.sh` | **Drop-in standalone** (Bash + GNU `patch`) | Copy into the root of any Bash/Git repository and run `bash ./patch_self.sh` (or wire a `--patch-self` CLI flag) to stage, preview, dry-run, `bash -n` validate, and apply `update.patch` files while archiving artifacts in `.trash/`. |
+| `patch_self.sh` + `patch_self.py` | **Drop-in module pair** (Bash + GNU `patch` + Python 3) | Copy both files into the root of any Bash/Git repository and run `bash ./patch_self.sh` (or wire a `--patch-self` CLI flag) to stage, preview, dry-run, `bash -n` validate, and apply `update.patch` files while archiving artifacts in `.trash/`. |
 | `AI-Context_promptAddon-percentRemaining.txt` | **Drop-in AI prompt addon** (any project) | Attach alongside your project's AI instructions in any chat session to append a conservative remaining chat capacity estimate at the end of every response. |
 | `tmp_generateUpdatePatch.py` | **Drop-in local fallback runner** (any project using `.patch` workflows) | Copy into any repository root as a reusable scratchpad for pasting and executing sandbox Python `update.patch` generators when a chat attachment link fails to render. |
 | `convertMedia_AI-Context-ProjectManagement.md` | **Template / adaptable protocol** | Adapt the project name and target environment section to enforce selective file uploads, multi-part patch splitting, sandbox diff validation, and downloadable `update.patch` delivery in any AI-assisted repository. |
