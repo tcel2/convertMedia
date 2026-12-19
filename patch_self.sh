@@ -125,23 +125,35 @@ validate_and_run_generator_py() {
     echo -e "${C_GREEN}[Generated]${C_RESET} Created ${LOCAL_PATCH_FILE} (archived & cleared $(basename "$py_file")).\n"
 }
 
-handle_missing_patch_fallback() {
-    echo -e "${C_YELLOW}[Notice]${C_RESET} No patch found in project (${LOCAL_PATCH_FILE}) or inbox (${INBOX_PATCH_FILE}).\n"
-    if [[ -f "$GENERATOR_PY_FILE" ]] && grep -q '[^[:space:]]' "$GENERATOR_PY_FILE" 2>/dev/null; then
-        read -n 1 -r -p "Run non-empty $(basename "$GENERATOR_PY_FILE") ($(wc -l < "$GENERATOR_PY_FILE" | tr -d ' ') lines)? [y/N]: " ans; echo -e "\n"
-        [[ "$ans" =~ ^[yY]$ ]] && validate_and_run_generator_py "$GENERATOR_PY_FILE" "$PATCH_DEFAULT_NAME" && { ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"; return 0; }
-    else
-        read -n 1 -r -p "$(basename "$GENERATOR_PY_FILE") is empty. Paste Python generator code now? [y/N]: " ans; echo -e "\n"
-        if [[ "$ans" =~ ^[yY]$ ]]; then
-            echo -e "${C_BOLD}Paste Python code, then press Enter + Ctrl+D:${C_RESET}\n${C_DIM}--------------------------------------------------${C_RESET}"
-            local code; code=$(cat) || true
-            echo -e "${C_DIM}--------------------------------------------------${C_RESET}\n"
-            [[ -z "${code//[[:space:]]/}" ]] && { echo -e "${C_YELLOW}[Aborted]${C_RESET} Nothing pasted."; return 1; }
-            printf '%s\n' "$code" > "$GENERATOR_PY_FILE"
-            validate_and_run_generator_py "$GENERATOR_PY_FILE" "$PATCH_DEFAULT_NAME" && { ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"; return 0; }
+prompt_and_paste_generator_py() {
+    echo -e "${C_BOLD}Paste Python code, then press Enter + Ctrl+D:${C_RESET}\n${C_DIM}--------------------------------------------------${C_RESET}"
+    local code; code=$(cat) || true
+    echo -e "${C_DIM}--------------------------------------------------${C_RESET}\n"
+    [[ -z "${code//[[:space:]]/}" ]] && { echo -e "${C_YELLOW}[Aborted]${C_RESET} Nothing pasted."; return 1; }
+    printf '%s\n' "$code" > "$GENERATOR_PY_FILE"
+    validate_and_run_generator_py "$GENERATOR_PY_FILE" "$PATCH_DEFAULT_NAME" && { ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"; return 0; }
+    return 1
+}
+
+wait_for_patch_or_paste_listener() {
+    echo -e "${C_YELLOW}[Listening]${C_RESET} Watching for ${PATCH_DEFAULT_NAME} (project/inbox) every 3s... [y] Paste Python  [q] Quit"
+    local ans=""
+    while true; do
+        CANDIDATE_PATCHES=(); collect_candidate_patches
+        if [[ "${#CANDIDATE_PATCHES[@]}" -gt 0 ]]; then
+            echo -e "\n${C_GREEN}[Detected]${C_RESET} Patch file appeared!"
+            return 0
         fi
-    fi
-    cleanup_backup_files; exit 0
+        ans=""
+        if read -t 3 -n 1 -r ans; then
+            echo -e "\n"
+            case "$ans" in
+                [yY]) prompt_and_paste_generator_py && return 2; return 1 ;;
+                [qQ]) echo -e "${C_YELLOW}[Aborted]${C_RESET} Listener stopped."; return 1 ;;
+                *)    echo -e "${C_YELLOW}[Listening]${C_RESET} Watching for ${PATCH_DEFAULT_NAME} (project/inbox) every 3s... [y] Paste Python  [q] Quit" ;;
+            esac
+        fi
+    done
 }
 
 collect_candidate_patches() {
@@ -184,23 +196,41 @@ if [[ -n "$CUSTOM_PATCH_PATH" ]]; then
 else
     CANDIDATE_PATCHES=(); collect_candidate_patches
     if [[ "${#CANDIDATE_PATCHES[@]}" -eq 0 ]]; then
-        handle_missing_patch_fallback || exit 0
-    elif [[ "${#CANDIDATE_PATCHES[@]}" -eq 1 ]]; then
-        stage_patch_file "${CANDIDATE_PATCHES[0]}"
-    else
-        echo -e "${C_YELLOW}[Multiple Patches]${C_RESET} Found ${#CANDIDATE_PATCHES[@]} patches (oldest -> newest):"
-        for i in "${!CANDIDATE_PATCHES[@]}"; do
-            p="${CANDIDATE_PATCHES[$i]}"; tag="inbox"; [[ "$(dirname "$p")" == "$SCRIPT_DIR" ]] && tag="project"
-            echo -e "  ${C_CYAN}[$((i+1))]${C_RESET} $(basename "$p") (${tag}, $(wc -c < "$p" | tr -d ' ')B, $(date -r "$p" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo '?'))"
-        done
-        echo -e "\n  [o] Apply oldest   [d] Trash oldest   [a] Trash ALL   [q] Quit\n"
-        read -n 1 -r -p "Choose [o/d/a/q]: " ans; echo -e "\n"
-        case "$ans" in
-            [oO]) stage_patch_file "${CANDIDATE_PATCHES[0]}" ;;
-            [dD]) move_to_trash "${CANDIDATE_PATCHES[0]}" "$(basename "${CANDIDATE_PATCHES[0]}").trashed"; exit 0 ;;
-            [aA]) for p in "${CANDIDATE_PATCHES[@]}"; do move_to_trash "$p" "$(basename "$p").trashed"; done; exit 0 ;;
-            *)    echo -e "${C_YELLOW}[Aborted]${C_RESET} No changes made."; exit 0 ;;
-        esac
+        echo -e "${C_YELLOW}[Notice]${C_RESET} No patch found in project (${LOCAL_PATCH_FILE}) or inbox (${INBOX_PATCH_FILE}).\n"
+        if [[ -f "$GENERATOR_PY_FILE" ]] && grep -q '[^[:space:]]' "$GENERATOR_PY_FILE" 2>/dev/null; then
+            read -n 1 -r -p "Run non-empty $(basename "$GENERATOR_PY_FILE") ($(wc -l < "$GENERATOR_PY_FILE" | tr -d ' ') lines)? [y/N]: " ans; echo -e "\n"
+            if [[ "$ans" =~ ^[yY]$ ]] && validate_and_run_generator_py "$GENERATOR_PY_FILE" "$PATCH_DEFAULT_NAME"; then
+                ACTIVE_PATCH_FILE="$LOCAL_PATCH_FILE"
+            else
+                cleanup_backup_files; exit 0
+            fi
+        else
+            lrc=0
+            wait_for_patch_or_paste_listener || lrc=$?
+            if [[ "$lrc" -eq 1 ]]; then
+                cleanup_backup_files; exit 0
+            fi
+        fi
+    fi
+
+    if [[ -z "$ACTIVE_PATCH_FILE" ]]; then
+        if [[ "${#CANDIDATE_PATCHES[@]}" -eq 1 ]]; then
+            stage_patch_file "${CANDIDATE_PATCHES[0]}"
+        else
+            echo -e "${C_YELLOW}[Multiple Patches]${C_RESET} Found ${#CANDIDATE_PATCHES[@]} patches (oldest -> newest):"
+            for i in "${!CANDIDATE_PATCHES[@]}"; do
+                p="${CANDIDATE_PATCHES[$i]}"; tag="inbox"; [[ "$(dirname "$p")" == "$SCRIPT_DIR" ]] && tag="project"
+                echo -e "  ${C_CYAN}[$((i+1))]${C_RESET} $(basename "$p") (${tag}, $(wc -c < "$p" | tr -d ' ')B, $(date -r "$p" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo '?'))"
+            done
+            echo -e "\n  [o] Apply oldest   [d] Trash oldest   [a] Trash ALL   [q] Quit\n"
+            read -n 1 -r -p "Choose [o/d/a/q]: " ans; echo -e "\n"
+            case "$ans" in
+                [oO]) stage_patch_file "${CANDIDATE_PATCHES[0]}" ;;
+                [dD]) move_to_trash "${CANDIDATE_PATCHES[0]}" "$(basename "${CANDIDATE_PATCHES[0]}").trashed"; exit 0 ;;
+                [aA]) for p in "${CANDIDATE_PATCHES[@]}"; do move_to_trash "$p" "$(basename "$p").trashed"; done; exit 0 ;;
+                *)    echo -e "${C_YELLOW}[Aborted]${C_RESET} No changes made."; exit 0 ;;
+            esac
+        fi
     fi
 fi
 

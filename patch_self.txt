@@ -11,11 +11,11 @@ How It Works:
   2. Looks for <patch_name> (plus browser-numbered duplicates like
      "update (1).patch") in the project folder and inbox directory
      (default: /storage/emulated/0/Download).
-  3. If no patch is found, checks tmp_generateUpdatePatch.py (or lets you paste
-     Python patch-generator code), invokes patch_self.py to rewrite read-only
-     /tmp paths to Termux's writable $PREFIX/tmp when needed and inspect AST
-     write targets, sets TMPDIR accordingly, and runs the generator to produce
-     update.patch.
+  3. If no patch is found, checks tmp_generateUpdatePatch.py or enters a 3s
+     polling listener watching project/inbox for <patch_name> while letting
+     you press 'y' to paste Python patch-generator code (or 'q' to quit),
+     invokes patch_self.py to rewrite read-only /tmp paths to Termux's writable
+     $PREFIX/tmp and inspect AST write targets, and runs the generator.
   4. Offers a 3-second prompt to discard/trash the patch before inspecting.
   5. Strips Windows CRLF endings, previews target files, and runs patch --dry-run.
   6. Archives applied patches as <name>.old in .trash/ and quarantines failed
