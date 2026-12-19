@@ -141,7 +141,8 @@ wait_for_patch_or_paste_listener() {
     while true; do
         CANDIDATE_PATCHES=(); collect_candidate_patches
         if [[ "${#CANDIDATE_PATCHES[@]}" -gt 0 ]]; then
-            echo -e "\n${C_GREEN}[Detected]${C_RESET} Patch file appeared!"
+            echo -e "\n${C_GREEN}[Detected]${C_RESET} termux convert media patch detected"
+            command -v termux-tts-speak &>/dev/null && termux-tts-speak "termux convert media patch detected" &>/dev/null &
             return 0
         fi
         ans=""

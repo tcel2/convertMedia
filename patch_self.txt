@@ -12,7 +12,8 @@ How It Works:
      "update (1).patch") in the project folder and inbox directory
      (default: /storage/emulated/0/Download).
   3. If no patch is found, checks tmp_generateUpdatePatch.py or enters a 3s
-     polling listener watching project/inbox for <patch_name> while letting
+     polling listener watching project/inbox for <patch_name> (announcing
+     "termux convert media patch detected" when found) while letting
      you press 'y' to paste Python patch-generator code (or 'q' to quit),
      invokes patch_self.py to rewrite read-only /tmp paths to Termux's writable
      $PREFIX/tmp and inspect AST write targets, and runs the generator.
