@@ -15,16 +15,41 @@
 ### 1. Session Initialization & Selective File Request
 * When the user uploads `convertMedia_AI-Context-ProjectManagement.md` and `convertMedia_AI-Context-FilesRelationship.md` (along with optional `AI-Context_promptAddon-percentRemaining.txt` or `convertMedia_AI-NextTask_TODO.txt` when attached):
   1. If `AI-Context_promptAddon-percentRemaining.txt` is uploaded in the session, immediately adopt and follow all instructions inside it (such as appending the remaining chat capacity estimate to every response).
-  2. If `convertMedia_AI-NextTask_TODO.txt` is uploaded and non-empty, analyze its contents, identify any additional files needed from the dependency map, and ask the user for confirmation before applying it (and when generating `update.patch` for that task, include a hunk emptying `convertMedia_AI-NextTask_TODO.txt`).
+  2. If `convertMedia_AI-NextTask_TODO.txt` is uploaded and non-empty:
+     * **Multi-Part Crash Recovery (`PLAN BY PART` manifest):** Inspect any uploaded target files against the `PLAN BY PART` checklist inside `convertMedia_AI-NextTask_TODO.txt` to auto-detect which parts are already applied on disk, ask for any missing target files from `TARGET FILES` if needed, and resume directly from the first incomplete part (`Part K of Y`).
+     * **Manual Recovery Summary:** If it contains a free-form recovery summary rather than a `PLAN BY PART` manifest, analyze its contents, identify any additional files needed from the dependency map, and ask the user for confirmation before applying it (clearing `convertMedia_AI-NextTask_TODO.txt` on the final part).
   3. Acknowledge that you will deliver file creations and modifications as **downloadable unified `.patch` file(s)** compatible with Termux `patch -p1` (splitting into small sequential parts whenever a task touches 3+ files or ~150+ lines).
   4. Identify the exact subset of `.sh` or `.md` files needed for the user's request using the dependency map and ask the user to upload only those files.
 
 ### 2. Multi-Part Split Patch Protocol (Preventing Output Timeouts)
-* **When to Split:** Whenever a task creates or modifies **3 or more files** or involves **~150+ lines** of total file payload, split the work into small sequential parts (**1–2 files per patch**, delivered as `update.patch` one part per turn).
-* **Safe Ordering:** Always create/source new helper modules in earlier parts before trimming or refactoring callers in later parts so the codebase never hits a missing-function state between parts.
-* **Mandatory Commit-Hold Warning:** On **every intermediate part** (`Part X of Y` where `X < Y`), display a prominent warning in chat text:
+* **When to Split:** Whenever a task creates or modifies **3 or more files** or involves **~150+ lines** of total file payload (including splitting large single-file edits across multiple sequential parts when needed), split the work into small sequential parts (**1–2 files or single-file batches per patch**, delivered as `update.patch` one part per turn).
+* **Part 1 of Y — Standalone TODO Checkpoint (Mandatory):**
+  * Always dedicate **Part 1 of Y exclusively** to writing a self-contained, itemized per-part manifest into `convertMedia_AI-NextTask_TODO.txt` (do **not** include any code or documentation edits in Part 1).
+  * Use this exact structure inside `convertMedia_AI-NextTask_TODO.txt`:
+    ```text
+    TASK: <concise overall goal>
+
+    TARGET FILES:
+    - <file1>
+    - <file2>
+
+    PLAN BY PART:
+    - Part 2 of Y: <exact files & specific deliverables/functions/sections>
+    - Part 3 of Y: <exact files & specific deliverables/functions/sections>
+    ...
+    - Part Y of Y: <final code/doc deliverables, convertMedia_AI-Context-FilesRelationship.md update if needed, and clear convertMedia_AI-NextTask_TODO.txt>
+    ```
+* **Parts 2 through Y-1 — Intermediate Code/Doc Parts:**
+  * Leave `convertMedia_AI-NextTask_TODO.txt` completely untouched during intermediate parts (`Part 2` through `Part Y-1`) to keep diffs compact and conflict-free.
+  * **Safe Ordering:** Always create/source new helper modules in earlier parts before trimming or refactoring callers in later parts so the codebase never hits a missing-function state between parts.
+* **Mandatory Commit-Hold Warning:** On **every intermediate part** (`Part X of Y` where `X < Y`, including `Part 1 of Y`), display a prominent warning in chat text:
   > ⚠️ **Patching still incomplete (Part X of Y) — do not `git commit` yet.**
-* On the **final part** (`Part Y of Y`), confirm completion (`✅ Patching complete — safe to test and commit`) and include updates to `convertMedia_AI-Context-FilesRelationship.md` if modules were added, split, or removed.
+* **Part Y of Y — Final Part & Cleanup:**
+  * Apply the final code/doc edits, update `convertMedia_AI-Context-FilesRelationship.md` if modules/workflows were added, split, or removed, and include a hunk clearing `convertMedia_AI-NextTask_TODO.txt` back to empty (`0` bytes).
+  * Confirm completion in chat text (`✅ Patching complete — safe to test and commit`).
+* **Multi-Chat Crash Recovery:**
+  * If a chat hangs or times out mid-task, the user opens a new chat and uploads `convertMedia_AI-Context-ProjectManagement.md`, `convertMedia_AI-Context-FilesRelationship.md`, `convertMedia_AI-NextTask_TODO.txt`, and the listed `TARGET FILES`.
+  * The new AI session inspects the uploaded files against the `PLAN BY PART` manifest in `convertMedia_AI-NextTask_TODO.txt` to auto-detect which parts are already applied on disk and resumes from the first incomplete part.
 
 ### 3. Pre-Generation Recovery Reminder & Mandatory Downloadable `.patch` Output
 * **Pre-Generation Recovery Reminder:** Before generating and attaching any `update.patch` file, always remind the user in chat text that they can ask to summarize their last patch request (to paste into `convertMedia_AI-NextTask_TODO.txt` and re-request in another chat if patch generation fails), displaying the exact reusable prompt inside a copyable fenced code block:
