@@ -1,0 +1,21 @@
+TASK: Implement bloated/oversized AVIF scan (--ignore-big-avif, -A/--big-avif-deepscan) with AVIF-only encoding for animated AVIFs and dual AVIF+WebP evaluation for static AVIFs.
+
+TARGET FILES:
+- convertMedia_libAvif.sh
+- convertMedia_libCfg.sh
+- convertMedia_libScan.sh
+- convertMedia.sh
+- convertMedia_libFormat.sh
+- convertMedia_libFinalize.sh
+- convertMedia_libMsg.sh
+- convertMedia_libTrashPost.sh
+- convertMedia_libTrashBigger.sh
+- convertMedia_AI-Context-FilesRelationship.md
+
+PLAN BY PART:
+- Part 2 of 7: Create convertMedia_libAvif.sh (inspect_avif_container, is_avif_bloated_candidate) and update convertMedia_libCfg.sh (IGNORE_BIG_AVIF, BIG_AVIF_DEEPSCAN, AVIF_MIN_SCAN_BYTES, AVIF_MAX_BPP_X100).
+- Part 3 of 7: Update convertMedia_libScan.sh (discover_target_assets *.avif discovery, *_original.avif exclusion, [AVIF QUEUED] status) and convertMedia_libMsg.sh (help flags & startup banner [AVIF] status).
+- Part 4 of 7: Update convertMedia_libFinalize.sh (stage_original_avif_source, promote_staged_avif_target, and integration into finalize_single_winner / finalize_dual_winners).
+- Part 5 of 7: Update convertMedia_libFormat.sh (evaluate_and_finalize_winners handling for is_avif_source, animated AVIF-only vs static dual-format staging and promotion).
+- Part 6 of 7: Update convertMedia.sh (source convertMedia_libAvif.sh, parse --ignore-big-avif and -A/--big-avif-deepscan, handle *.avif temp targets and animated AVIF-only encoding in main loop).
+- Part 7 of 7: Update convertMedia_libTrashPost.sh and convertMedia_libTrashBigger.sh (exclude *_original.avif from sweep candidates and recognize _original.avif ledgers), update convertMedia_AI-Context-FilesRelationship.md, and clear convertMedia_AI-NextTask_TODO.txt.
