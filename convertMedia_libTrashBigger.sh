@@ -18,7 +18,7 @@ execute_trash_bigger_sweep() {
         depth_args=(-maxdepth 1)
     fi
 
-    local find_args=( . "${depth_args[@]}" -path "./${TRASH_DIR}" -prune -o -type f -iname "*.webp" -print0 )
+    local find_args=( . "${depth_args[@]}" -path "./${TRASH_DIR}" -prune -o -type f -iname "*.webp" ! -iname "*_original.webp" ! -iname "*_cvMkeepBest.webp" -print0 )
     local webp_files=()
     mapfile -d '' webp_files < <(find "${find_args[@]}")
     local total_candidates=${#webp_files[@]}
@@ -56,7 +56,8 @@ execute_trash_bigger_sweep() {
                   -f "${base_path}.gif.convertMedia_info.txt" || \
                   -f "${base_path}.png.convertMedia_info.txt" || \
                   -f "${base_path}.jpg.convertMedia_info.txt" || \
-                  -f "${base_path}.jpeg.convertMedia_info.txt" ]]; then
+                  -f "${base_path}.jpeg.convertMedia_info.txt" || \
+                  -f "${base_path}_original.webp.convertMedia_info.txt" ]]; then
                 is_valid_pair=true
             fi
         fi
@@ -98,7 +99,7 @@ execute_trash_avif_sweep() {
         depth_args=(-maxdepth 1)
     fi
 
-    local find_args=( . "${depth_args[@]}" -path "./${TRASH_DIR}" -prune -o -type f -iname "*.webp" -print0 )
+    local find_args=( . "${depth_args[@]}" -path "./${TRASH_DIR}" -prune -o -type f -iname "*.webp" ! -iname "*_original.webp" ! -iname "*_cvMkeepBest.webp" -print0 )
     local webp_files=()
     mapfile -d '' webp_files < <(find "${find_args[@]}")
     local total_candidates=${#webp_files[@]}
@@ -136,7 +137,8 @@ execute_trash_avif_sweep() {
                   -f "${base_path}.gif.convertMedia_info.txt" || \
                   -f "${base_path}.png.convertMedia_info.txt" || \
                   -f "${base_path}.jpg.convertMedia_info.txt" || \
-                  -f "${base_path}.jpeg.convertMedia_info.txt" ]]; then
+                  -f "${base_path}.jpeg.convertMedia_info.txt" || \
+                  -f "${base_path}_original.webp.convertMedia_info.txt" ]]; then
                 is_valid_pair=true
             fi
         fi

@@ -20,3 +20,9 @@ export TTS_MIN_DURATION=${TTS_MIN_DURATION:-10}
 
 # Added toggle to explicitly control original file metadata preservation
 export IGNORE_ORIG_METADATA=${IGNORE_ORIG_METADATA:-false}
+
+# Bloated / oversized WebP detection defaults
+export IGNORE_BIG_WEBP=${IGNORE_BIG_WEBP:-false}
+export BIG_WEBP_DEEPSCAN=${BIG_WEBP_DEEPSCAN:-false}
+export WEBP_MIN_SCAN_BYTES=${WEBP_MIN_SCAN_BYTES:-102400}
+export WEBP_MAX_BPP_X100=${WEBP_MAX_BPP_X100:-80}

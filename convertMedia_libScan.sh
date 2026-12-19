@@ -16,17 +16,32 @@ discover_target_assets() {
         depth_args=(-maxdepth 1)
     fi
 
+    local ext_args=( -iname "*.gif" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png"
+                     -o -iname "*.bmp" -o -iname "*.tiff" -o -iname "*.tif" -o -iname "*.tga" )
+    if [ "${IGNORE_BIG_WEBP:-false}" != true ]; then
+        ext_args+=( -o -iname "*.webp" )
+    fi
+
     # Build explicit non-ledger matching target files checklist search matrix
-    # FIXED: Added exclusion parameter for files already appended with _cvMkeepBest
-    local find_args=( . "${depth_args[@]}" -type f \( -iname "*.gif" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \
-                             -o -iname "*.bmp" -o -iname "*.tiff" -o -iname "*.tif" -o -iname "*.tga" \) \
+    local find_args=( . "${depth_args[@]}" -type f \( "${ext_args[@]}" \) \
                              ! -name "*_cvMkeepBest.*" \
+                             ! -name "*_original.webp" \
                              ! -name "*.convertMedia_info.txt" ! -name "*.convertMedia_KEEP.txt" ! -name "$log_file" \
                              ! -path "./${trash_dir}/*" -print0 )
 
     # Execute search and read directly into an array output
     local discovered_files=()
+    local ext_lower
     while IFS= read -r -d '' file; do
+        ext_lower="${file##*.}"
+        ext_lower="${ext_lower,,}"
+        if [[ "$ext_lower" == "webp" ]]; then
+            if command -v is_webp_bloated_candidate &> /dev/null; then
+                if ! is_webp_bloated_candidate "$file"; then
+                    continue
+                fi
+            fi
+        fi
         discovered_files+=("$file")
     done < <(find "${find_args[@]}")
     

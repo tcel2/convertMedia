@@ -65,6 +65,8 @@ execute_trash_sweep_generic() {
         
         if [[ -f "$source_file" && "$winning_format" != "ORIGINAL" ]]; then
             base_path="${source_file%.*}"
+        base_path="${base_path%_original}"
+            base_path="${base_path%_original}"
             has_avif=false
             has_webp=false
             
@@ -92,6 +94,7 @@ execute_trash_sweep_generic() {
         fi
         
         base_path="${source_file%.*}"
+        base_path="${base_path%_original}"
         for meta_sidecar in "${base_path}_metadata.json" "${base_path}_ani_metadata.json"; do
             if [[ -f "$meta_sidecar" ]]; then
                 archive_to_trash "$meta_sidecar"

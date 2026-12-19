@@ -31,7 +31,7 @@ execute_fix_keep_sweep() {
         source_file=$(grep "^source_file" "$keep_path" | cut -d':' -f2- | xargs)
         
         # Skip if the path is already flagged/renamed or doesn't exist
-        if [[ "$source_file" == *"_cvMkeepBest"* ]]; then continue; fi
+        if [[ "$source_file" == *"_cvMkeepBest"* || "$source_file" == *"_original."* ]]; then continue; fi
         if [ ! -f "$source_file" ]; then continue; fi
 
         ext="${source_file##*.}"

@@ -38,6 +38,7 @@ FINL_FILE="${SCRIPT_DIR}/convertMedia_libFinalize.sh"
 META_FILE="${SCRIPT_DIR}/convertMedia_libMetadata.sh"
 SIDE_FILE="${SCRIPT_DIR}/convertMedia_libSidecar.sh"
 SCAN_FILE="${SCRIPT_DIR}/convertMedia_libScan.sh" # <-- New File Integrated
+WEBP_FILE_MOD="${SCRIPT_DIR}/convertMedia_libWebp.sh"
 
 # Split Trash Architecture Module Components
 TRSH_CORE="${SCRIPT_DIR}/convertMedia_libTrashCore.sh"
@@ -46,7 +47,7 @@ TRSH_BIGG="${SCRIPT_DIR}/convertMedia_libTrashBigger.sh"
 FIXK_FILE="${SCRIPT_DIR}/convertMedia_libFixKeep.sh"
 
 # Validate all runtime dependency components are physically present
-for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$FRMT_FILE" "$FINL_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$FIXK_FILE" "$META_FILE" "$SIDE_FILE" "$SCAN_FILE"; do
+for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$FRMT_FILE" "$FINL_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$FIXK_FILE" "$META_FILE" "$SIDE_FILE" "$SCAN_FILE" "$WEBP_FILE_MOD"; do
     if [ ! -f "$f" ]; then
         echo "Fatal Error: Missing critical library component at $f"
         exit 1
@@ -68,6 +69,7 @@ source "$FIXK_FILE"
 source "$META_FILE"
 source "$SIDE_FILE"
 source "$SCAN_FILE"
+source "$WEBP_FILE_MOD"
 
 trap cleanup_handler SIGINT SIGTERM
 verify_dependencies
@@ -94,6 +96,8 @@ while [[ "$#" -gt 0 ]]; do
         --no-avif)          DISABLE_AVIF=true; shift ;;
         --no-tts)           export ENABLE_TTS=false; shift ;;
         --keep-all)         KEEP_ALL_CONVERSIONS=true; shift ;;
+        --ignore-big-webp)  export IGNORE_BIG_WEBP=true; shift ;;
+        -W|--big-webp-deepscan) export BIG_WEBP_DEEPSCAN=true; shift ;;
         --dry-run)          export DRY_RUN_MODE=true; shift ;;
         -h|--help)          show_help; exit 0 ;;
         *)                  echo "Unknown option: $1"; show_help; exit 1 ;;
@@ -126,7 +130,11 @@ for file in "${files[@]}"; do
     CURRENT_INDEX=$((CURRENT_INDEX + 1))
     FILENAME="${file%.*}"
     AVIF_FILE="${FILENAME}.avif"
-    WEBP_FILE="${FILENAME}.webp"
+    if [[ "${file,,}" == *.webp ]]; then
+        WEBP_FILE="${FILENAME}.tmp.webp"
+    else
+        WEBP_FILE="${FILENAME}.webp"
+    fi
     INFO_FILE="${file}.convertMedia_info.txt"
     KEEP_FILE="${file}.convertMedia_KEEP.txt"
     

@@ -5,6 +5,33 @@ if [[ "${BASH_SOURCE}" == "${0}" ]]; then
     exit 1
 fi
 
+stage_original_webp_source() {
+    local source_file="$1"
+    local ext="${source_file##*.}"
+    local base="${source_file%.*}"
+    local staged_file="${base}_original.${ext}"
+
+    if [ -f "$source_file" ] && [[ "$source_file" != "$staged_file" ]]; then
+        mv -f "$source_file" "$staged_file"
+        record_media_scan_path "$source_file"
+        record_media_scan_path "$staged_file"
+        echo "$staged_file"
+    else
+        echo "$source_file"
+    fi
+}
+
+promote_staged_webp_target() {
+    local target_file="$1"
+    if [[ "$target_file" == *.tmp.webp && -f "$target_file" ]]; then
+        local final_webp="${target_file%.tmp.webp}.webp"
+        mv -f "$target_file" "$final_webp"
+        echo "$final_webp"
+    else
+        echo "$target_file"
+    fi
+}
+
 finalize_single_winner() {
     local source_file="$1"
     local target_file="$2"
@@ -23,6 +50,8 @@ finalize_single_winner() {
     if [[ -n "$discard_file" && -f "$discard_file" ]]; then
         rm -f "$discard_file"
     fi
+
+    target_file=$(promote_staged_webp_target "$target_file")
 
     apply_conversion_metadata "$source_file" "$target_file" "$metadata_note" "$source_meta_json"
     touch -r "$source_file" "$target_file"
@@ -51,6 +80,8 @@ finalize_dual_winners() {
     local webp_log_size="${11}"
     local delete_originals="${12}"
     local source_meta_json="${13:-${SOURCE_META_JSON:-}}"
+
+    webp_target=$(promote_staged_webp_target "$webp_target")
 
     apply_conversion_metadata "$source_file" "$avif_target" "$metadata_note" "$source_meta_json"
     apply_conversion_metadata "$source_file" "$webp_target" "$metadata_note" "$source_meta_json"
