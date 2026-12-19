@@ -162,9 +162,9 @@ collect_candidate_patches() {
     [[ "$PATCH_DEFAULT_NAME" == *.* ]] && ext=".${PATCH_DEFAULT_NAME##*.}"
     local hits=()
     mapfile -d '' hits < <(
-        find "$SCRIPT_DIR" -maxdepth 1 -type f \( -name "$PATCH_DEFAULT_NAME" -o -name "${stem} (*)${ext}" \) -print0 2>/dev/null || true
+        find "$SCRIPT_DIR" -maxdepth 1 -type f \( -name "$PATCH_DEFAULT_NAME" -o -name "${stem} (*)${ext}" -o -name "${PATCH_DEFAULT_NAME}.txt" -o -name "${PATCH_DEFAULT_NAME} (*).txt" \) -print0 2>/dev/null || true
         if [[ -d "${PATCH_SOURCE_DIR%/}" ]]; then
-            find "${PATCH_SOURCE_DIR%/}" -maxdepth 1 -type f \( -name "$PATCH_DEFAULT_NAME" -o -name "${stem} (*)${ext}" \) -print0 2>/dev/null || true
+            find "${PATCH_SOURCE_DIR%/}" -maxdepth 1 -type f \( -name "$PATCH_DEFAULT_NAME" -o -name "${stem} (*)${ext}" -o -name "${PATCH_DEFAULT_NAME}.txt" -o -name "${PATCH_DEFAULT_NAME} (*).txt" \) -print0 2>/dev/null || true
         fi
     )
     CANDIDATE_PATCHES=()
