@@ -23,6 +23,7 @@
 
 ### 2. Multi-Part Split Patch Protocol (Preventing Output Timeouts)
 * **When to Split:** Whenever a task creates or modifies **3 or more files** or involves **~150+ lines** of total file payload (including splitting large single-file edits across multiple sequential parts when needed), split the work into small sequential parts (**1–2 files or single-file batches per patch**, delivered as `update.patch` one part per turn).
+  * **Extreme Conditions Addon (Opt-In):** When `convertMedia_AI-Context-ProjectManagement-ExtremeConditions.md` is attached in the session (and not overridden by the user), apply its stricter dynamic atomic function/module splitting heuristic and soft proactive chat-capacity gate.
 * **Part 1 of Y — Standalone TODO Checkpoint (Mandatory):**
   * Always dedicate **Part 1 of Y exclusively** to writing a self-contained, itemized per-part manifest into `convertMedia_AI-NextTask_TODO.txt` (do **not** include any code or documentation edits in Part 1).
   * Use this exact structure inside `convertMedia_AI-NextTask_TODO.txt`:

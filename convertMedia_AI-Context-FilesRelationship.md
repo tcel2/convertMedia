@@ -12,6 +12,7 @@
 | `LICENSE-APACHE-2.0.txt` | Full Apache License 2.0 legal text | None | None |
 | `convertMedia_AI-NextTask_TODO.txt` | Multi-part patch manifest (`TASK`, `TARGET FILES`, `PLAN BY PART`) written in Part 1 of multi-part patches and cleared on final Part Y, plus manual recovery handoff scratchpad between chats | None | None |
 | `AI-Context_promptAddon-percentRemaining.txt` | Cross-project AI prompt addon instructing the assistant to append a conservative remaining chat capacity estimate at the end of every response | None | None |
+| `convertMedia_AI-Context-ProjectManagement-ExtremeConditions.md` | Opt-in, user-overrideable AI protocol addon enforcing dynamic atomic function/module splitting and a soft proactive chat-capacity gate for large or complex tasks | None | None |
 | `tmp_generateUpdatePatch.py` | Scratchpad/runner script for pasting the sandbox Python patch generator when no direct file download link is rendered | Standalone Python script (`update.patch` generator) | None |
 | `wrapper_at_temux_home_bin/convertMedia.sh` | Termux `$HOME/bin` `PATH` wrapper forwarding CLI arguments to the repository's `convertMedia.sh` | `exec bash /storage/emulated/0/DriveSyncFiles/bin/convertMedia/convertMedia.sh "$@"` | `convertMedia.sh` |
 | `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, `.trash/` archival) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | `patch_self.py` |
@@ -44,6 +45,7 @@ Several files in this repository are project-agnostic and can be copied directly
 | `AI-Context_promptAddon-percentRemaining.txt` | **Drop-in AI prompt addon** (any project) | Attach alongside your project's AI instructions in any chat session to append a conservative remaining chat capacity estimate at the end of every response. |
 | `tmp_generateUpdatePatch.py` | **Drop-in local fallback runner** (any project using `.patch` workflows) | Copy into any repository root as a reusable scratchpad for pasting and executing sandbox Python `update.patch` generators when a chat attachment link fails to render. |
 | `convertMedia_AI-Context-ProjectManagement.md` | **Template / adaptable protocol** | Adapt the project name and target environment section to enforce selective file uploads, Part 1 `TODO` manifest checkpoints for multi-part patches, sandbox diff validation, and downloadable `update.patch` delivery in any AI-assisted repository. |
+| `convertMedia_AI-Context-ProjectManagement-ExtremeConditions.md` | **Template / adaptable addon** | Attach alongside `convertMedia_AI-Context-ProjectManagement.md` (or adapt for other projects) when tackling large/complex refactors to add overrideable atomic function splitting and a soft low-capacity gate. |
 | `convertMedia_AI-NextTask_TODO.txt` | **Pattern / adaptable scratchpad** | Copy (or rename to `<project>_AI-NextTask_TODO.txt`) as a persistent multi-part `PLAN BY PART` checkpoint and crash-recovery manifest across AI chat sessions. |
 | `wrapper_at_temux_home_bin/convertMedia.sh` | **Template wrapper** (Termux Android) | Copy to `$HOME/bin/<other-project>.sh`, update the `exec bash /path/to/<other-project>.sh "$@"` target path, and `chmod +x` it so scripts stored on `/storage/emulated/0` can be invoked globally via `PATH`. |
 | `termux-patch-handler.sh` | **Draft / experimental dispatcher** (Termux Android) | Once tested and enabled (currently disabled via early `exit`), provides a centralized multi-project patch dispatcher under `/storage/emulated/0/DriveSyncFiles/bin/` supporting local `.patch` files or `http(s)://` URLs. |
@@ -59,7 +61,7 @@ Several files in this repository are project-agnostic and can be copied directly
 * **Find Depth Rule:** All `find` commands across `libScan.sh`, `libTrashPost.sh`, `libTrashBigger.sh`, and `libFixKeep.sh` evaluate `${RECURSIVE_MODE:-false}`—inserting `-maxdepth 1` immediately after `.` when `false`.
 
 ## Quick Upload Guide for Future AI Sessions
-Upload `convertMedia_AI-Context-ProjectManagement.md`, this map (`convertMedia_AI-Context-FilesRelationship.md`), and optionally `AI-Context_promptAddon-percentRemaining.txt` **plus only the files relevant to your task**:
+Upload `convertMedia_AI-Context-ProjectManagement.md`, this map (`convertMedia_AI-Context-FilesRelationship.md`), and optionally `AI-Context_promptAddon-percentRemaining.txt` or `convertMedia_AI-Context-ProjectManagement-ExtremeConditions.md` (for large/complex refactoring) **plus only the files relevant to your task**:
 * **CLI flags / execution flow:** `convertMedia.sh`, `convertMedia_libCfg.sh`, `convertMedia_libMsg.sh`
 * **File scanning / directory traversal / WebP inspection:** `convertMedia_libScan.sh`, `convertMedia_libWebp.sh`, `convertMedia_libTrashPost.sh`, `convertMedia_libTrashBigger.sh`, `convertMedia_libFixKeep.sh`
 * **Encoding quality / codecs / alpha transparency:** `convertMedia_libEngine.sh`, `convertMedia_libCfg.sh`
