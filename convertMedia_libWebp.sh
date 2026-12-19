@@ -76,6 +76,8 @@ is_webp_bloated_candidate() {
     local max_bpp_x100="${WEBP_MAX_BPP_X100:-80}"
     local deepscan="${BIG_WEBP_DEEPSCAN:-false}"
 
+    WEBP_BLOAT_REASON=""
+
     if [ ! -f "$file" ]; then
         return 1
     fi
@@ -86,6 +88,7 @@ is_webp_bloated_candidate() {
         return 1
     fi
 
+    local kb=$(( file_bytes / 1024 ))
     local width=0 height=0 codec="unknown" frames=1 meta_bytes=0
     if [ "$deepscan" = true ]; then
         read -r codec width height frames meta_bytes < <(inspect_webp_container "$file")
@@ -98,12 +101,13 @@ is_webp_bloated_candidate() {
         fi
     fi
 
+    local reasons=()
     if [ "$deepscan" = true ]; then
         if [[ "$codec" == "vp8l" ]]; then
-            return 0
+            reasons+=("lossless VP8L")
         fi
         if [ "$meta_bytes" -gt 32768 ] && [ $(( meta_bytes * 100 / file_bytes )) -ge 15 ]; then
-            return 0
+            reasons+=("oversized metadata ($(( meta_bytes / 1024 ))KB)")
         fi
     fi
 
@@ -112,14 +116,20 @@ is_webp_bloated_candidate() {
         local effective_pixels=$(( pixels * (frames > 0 ? frames : 1) ))
         local bpp_x100=$(( file_bytes * 100 / effective_pixels ))
         if [ "$bpp_x100" -ge "$max_bpp_x100" ]; then
-            return 0
+            local bpp_whole=$(( bpp_x100 / 100 ))
+            local bpp_frac=$(printf "%02d" $(( bpp_x100 % 100 )))
+            reasons+=("probable low compression/too high quality (${bpp_whole}.${bpp_frac} BPP, ${kb}KB)")
         fi
-        return 1
+    elif [ "$file_bytes" -ge 524288 ]; then
+        reasons+=("big size (${kb}KB)")
     fi
 
-    # Fallback if dimensions could not be read: treat >512KB WebP as bloated
-    if [ "$file_bytes" -ge 524288 ]; then
+    if [ "${#reasons[@]}" -gt 0 ]; then
+        local IFS=", "
+        WEBP_BLOAT_REASON="${reasons[*]}"
+        export WEBP_BLOAT_REASON
         return 0
     fi
+
     return 1
 }

@@ -32,19 +32,34 @@ discover_target_assets() {
     # Execute search and read directly into an array output
     local discovered_files=()
     local ext_lower
+    local checked_count=0
+    local matched_count=0
     while IFS= read -r -d '' file; do
+        checked_count=$((checked_count + 1))
         ext_lower="${file##*.}"
         ext_lower="${ext_lower,,}"
         if [[ "$ext_lower" == "webp" ]]; then
             if command -v is_webp_bloated_candidate &> /dev/null; then
                 if ! is_webp_bloated_candidate "$file"; then
+                    printf '\r  Scanning... checked: %d | queued: %d\033[K' "$checked_count" "$matched_count" >&2
                     continue
                 fi
+                matched_count=$((matched_count + 1))
+                printf '\r\033[K  [WEBP QUEUED] %s -> %s\n' "$file" "${WEBP_BLOAT_REASON:-bloated}" >&2
+                printf '\r  Scanning... checked: %d | queued: %d\033[K' "$checked_count" "$matched_count" >&2
+                discovered_files+=("$file")
+                continue
             fi
         fi
+        matched_count=$((matched_count + 1))
+        printf '\r  Scanning... checked: %d | queued: %d\033[K' "$checked_count" "$matched_count" >&2
         discovered_files+=("$file")
     done < <(find "${find_args[@]}")
     
+    if [ "$checked_count" -gt 0 ]; then
+        printf '\r\033[K' >&2
+    fi
+
     # Return serial string structure to safe wrapper array mappings
     printf '%s\n' "${discovered_files[@]}"
 }
