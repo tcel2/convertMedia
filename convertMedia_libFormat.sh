@@ -7,10 +7,20 @@ fi
 
 resolve_format_constraints() {
     local format_type="$1"
+    local target_file="${2:-}"
+    export FORCE_WEBP_ONLY=false
+
     if [[ "$format_type" == "gif" ]]; then
         export TARGET_CRF="$QUALITY_AVIF_GIF"
-    else
-        export TARGET_CRF="$QUALITY_AVIF_IMG"
+        return 0
+    fi
+
+    export TARGET_CRF="$QUALITY_AVIF_IMG"
+
+    if [[ -n "$target_file" && -f "$target_file" ]]; then
+        if ! is_input_animated "$target_file" && [[ "$(verify_pixel_transparency "$target_file")" == "true" ]]; then
+            export FORCE_WEBP_ONLY=true
+        fi
     fi
 }
 

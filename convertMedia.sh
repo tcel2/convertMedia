@@ -179,10 +179,14 @@ for file in "${files[@]}"; do
 
     AVIF_SIZE=0
     AVIF_LOG_SIZE="N/A"
+    resolve_format_constraints "$REAL_FORMAT" "$file"
     if [ "$DISABLE_AVIF" = true ]; then
         log_message "[Engine Notice] AVIF disabled."; AVIF_LOG_SIZE="DISABLED"
+    elif [ "${FORCE_WEBP_ONLY:-false}" = true ]; then
+        echo " [Format Policy] Transparent still image detected -> forcing WebP-only (skipping AVIF)."
+        log_message "[Engine Notice] Transparent still image detected; forcing WebP-only (AVIF skipped)."
+        AVIF_LOG_SIZE="SKIPPED_ALPHA"
     else
-        resolve_format_constraints "$REAL_FORMAT"
         AVIF_SIZE=$(encode_avif "$file" "$AVIF_FILE" "$TARGET_CRF")
         AVIF_LOG_SIZE="$AVIF_SIZE"
         
