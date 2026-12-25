@@ -105,26 +105,27 @@ calculate_eta() {
 }
 
 check_if_animated() {
-    local target_media=$1
+    local target_media="$1"
     local frame_count
-    frame_count=$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of default=noprint_wrappers=1:nokey=1 "$target_media" || echo "1")
+    frame_count=$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of default=noprint_wrappers=1:nokey=1 "$target_media" 2>/dev/null | head -n 1 | tr -d '[:space:]' || echo "1")
     
     if [[ "$frame_count" =~ ^[0-9]+$ ]] && [ "$frame_count" -gt 1 ]; then
         echo "true"
-        return
+        return 0
     fi
     
-    if [[ "$frame_count" == "N/A" || "$frame_count" == "unknown" ]]; then
+    if [[ -z "$frame_count" || "$frame_count" == "N/A" || "$frame_count" == "unknown" ]]; then
         local frame_test
         set +e
-        frame_test=$(ffprobe -v error -select_streams v:0 -show_entries frame=pkt_dts -of default=noprint_wrappers=1:nokey=1 -read_intervals "%#2" "$target_media" | wc -l)
+        frame_test=$(ffprobe -v error -select_streams v:0 -show_entries packet=pts -of default=noprint_wrappers=1:nokey=1 "$target_media" 2>/dev/null | head -n 2 | wc -l | tr -d '[:space:]')
         set -e
-        if [ "$frame_test" -gt 1 ]; then
+        if [[ "${frame_test:-0}" =~ ^[0-9]+$ ]] && [ "$frame_test" -gt 1 ]; then
             echo "true"
-            return
+            return 0
         fi
     fi
     echo "false"
+    return 0
 }
 
 prompt_post_conversion_trash() {

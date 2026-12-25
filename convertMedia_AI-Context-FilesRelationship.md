@@ -18,9 +18,10 @@
 | `patch_self.sh` | Generic drop-in interactive self-patching utility (auto-stages from inbox, early discard, dry-run, `bash -n` syntax check, `.trash/` archival) | Standalone CLI script (`--source-dir`, `--name`, `PATCH_SOURCE_DIR`) | `patch_self.py` |
 | `patch_self.py` | AST write-target inspector & Termux `/tmp` path rewriter for fallback Python patch generator scripts | `main()` CLI (`<py_path> <expected_patch> <resolved_tmp>`) | None |
 | `termux-patch-handler.sh` | Untested/draft Termux URL-or-file multi-project patch dispatcher (currently disabled via early `exit`) | Standalone draft CLI script | None |
-| `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags (`--patch-self` early hook), sources all 15 libraries, orchestrates scan -> encode -> evaluate -> summary -> `termux-media-scan` | All 15 `convertMedia_lib*.sh` modules + `patch_self.sh` |
+| `convertMedia.sh` | Entry point, CLI flag parser, main file processing loop | Parses CLI flags (`--patch-self` and `--dbg-env-info` early hooks), sources all 16 libraries, orchestrates scan -> encode -> evaluate -> summary -> `termux-media-scan` | All 16 `convertMedia_lib*.sh` modules + `patch_self.sh` |
 | `convertMedia_libCfg.sh` | Global default configuration | `MIN_SAVINGS_PERCENT`, `QUALITY_AVIF_IMG`, `QUALITY_AVIF_GIF`, `PRESET_AVIF`, `QUALITY_WEBP_IMG`, `LOG_FILE`, `TRASH_DIR`, `IGNORE_ORIG_METADATA`, `RECURSIVE_MODE`, `ENABLE_TTS`, `TTS_MIN_DURATION`, `IGNORE_BIG_WEBP`, `BIG_WEBP_DEEPSCAN`, `WEBP_MIN_SCAN_BYTES`, `WEBP_MAX_BPP_X100` | None |
 | `convertMedia_libCore.sh` | Process lifecycle, dependency checks, ETA, animation probe, batch `termux-media-scan` flush, TTS completion alert, post-run prompt | `record_media_scan_path()`, `flush_termux_media_scan()`, `notify_tts_completion()`, `cleanup_handler()`, `verify_dependencies()`, `calculate_eta()`, `check_if_animated()`, `prompt_post_conversion_trash()` | `libMsg.sh` (`print_interrupted_banner`), `libCfg.sh` (`ENABLE_TTS`, `TTS_MIN_DURATION`) |
+| `convertMedia_libDebugInfo.sh` | Runtime, terminal, dependency version, and config diagnostics (`--dbg-env-info`) | `dbg_probe_cmd_version()`, `dbg_probe_ffmpeg_codecs()`, `print_dbg_env_info()` | `libCfg.sh` flags |
 | `convertMedia_libScan.sh` | File discovery via `find` & bloated `.webp` filtering | `discover_target_assets()` (respects `RECURSIVE_MODE`, `IGNORE_BIG_WEBP`, excludes `*_original.webp`) | `libCfg.sh`, `libWebp.sh` |
 | `convertMedia_libWebp.sh` | Bloated `.webp` size/BPP/bitstream inspection | `inspect_webp_container()`, `is_webp_bloated_candidate()` (supports `--big-webp-deepscan` / `-W`) | `libCfg.sh`, `libLog.sh` |
 | `convertMedia_libEngine.sh` | FFmpeg / `avifenc` encoding & alpha transparency verification | `encode_webp()`, `verify_pixel_transparency()`, `encode_avif()` (3-method alpha fallback pipeline) | `libLog.sh` (`log_message`), `libCfg.sh` |
@@ -62,7 +63,7 @@ Several files in this repository are project-agnostic and can be copied directly
 
 ## Quick Upload Guide for Future AI Sessions
 Upload `convertMedia_AI-Context-ProjectManagement.md`, this map (`convertMedia_AI-Context-FilesRelationship.md`), and optionally `AI-Context_promptAddon-percentRemaining.txt` or `convertMedia_AI-Context-ProjectManagement-ExtremeConditions.md` (for large/complex refactoring) **plus only the files relevant to your task**:
-* **CLI flags / execution flow:** `convertMedia.sh`, `convertMedia_libCfg.sh`, `convertMedia_libMsg.sh`
+* **CLI flags / execution flow / diagnostics:** `convertMedia.sh`, `convertMedia_libCfg.sh`, `convertMedia_libMsg.sh`, `convertMedia_libDebugInfo.sh`
 * **File scanning / directory traversal / WebP inspection:** `convertMedia_libScan.sh`, `convertMedia_libWebp.sh`, `convertMedia_libTrashPost.sh`, `convertMedia_libTrashBigger.sh`, `convertMedia_libFixKeep.sh`
 * **Encoding quality / codecs / alpha transparency:** `convertMedia_libEngine.sh`, `convertMedia_libCfg.sh`
 * **Savings thresholds / winner logic / renaming:** `convertMedia_libFormat.sh`, `convertMedia_libFinalize.sh`, `convertMedia.sh`

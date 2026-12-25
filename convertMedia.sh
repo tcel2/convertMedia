@@ -33,6 +33,7 @@ LOG_MOD="${SCRIPT_DIR}/convertMedia_libLog.sh"
 ENG_FILE="${SCRIPT_DIR}/convertMedia_libEngine.sh"
 LIB_FILE="${SCRIPT_DIR}/convertMedia_libCore.sh"
 MSG_FILE="${SCRIPT_DIR}/convertMedia_libMsg.sh"
+DBG_FILE="${SCRIPT_DIR}/convertMedia_libDebugInfo.sh"
 FRMT_FILE="${SCRIPT_DIR}/convertMedia_libFormat.sh"
 FINL_FILE="${SCRIPT_DIR}/convertMedia_libFinalize.sh"
 META_FILE="${SCRIPT_DIR}/convertMedia_libMetadata.sh"
@@ -47,7 +48,7 @@ TRSH_BIGG="${SCRIPT_DIR}/convertMedia_libTrashBigger.sh"
 FIXK_FILE="${SCRIPT_DIR}/convertMedia_libFixKeep.sh"
 
 # Validate all runtime dependency components are physically present
-for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$FRMT_FILE" "$FINL_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$FIXK_FILE" "$META_FILE" "$SIDE_FILE" "$SCAN_FILE" "$WEBP_FILE_MOD"; do
+for f in "$CFG_FILE" "$LOG_MOD" "$ENG_FILE" "$LIB_FILE" "$MSG_FILE" "$DBG_FILE" "$FRMT_FILE" "$FINL_FILE" "$TRSH_CORE" "$TRSH_AVIF" "$TRSH_BIGG" "$FIXK_FILE" "$META_FILE" "$SIDE_FILE" "$SCAN_FILE" "$WEBP_FILE_MOD"; do
     if [ ! -f "$f" ]; then
         echo "Fatal Error: Missing critical library component at $f"
         exit 1
@@ -60,6 +61,7 @@ source "$LOG_MOD"
 source "$ENG_FILE"
 source "$LIB_FILE"
 source "$MSG_FILE"
+source "$DBG_FILE"
 source "$FRMT_FILE"
 source "$FINL_FILE"
 source "$TRSH_CORE"
@@ -70,6 +72,14 @@ source "$META_FILE"
 source "$SIDE_FILE"
 source "$SCAN_FILE"
 source "$WEBP_FILE_MOD"
+
+# Handle --dbg-env-info early before verify_dependencies or initialize_log
+for arg in "$@"; do
+    if [[ "$arg" == "--dbg-env-info" ]]; then
+        print_dbg_env_info "$SCRIPT_DIR"
+        exit 0
+    fi
+done
 
 trap cleanup_handler SIGINT SIGTERM
 verify_dependencies
@@ -99,6 +109,7 @@ while [[ "$#" -gt 0 ]]; do
         --ignore-big-webp)  export IGNORE_BIG_WEBP=true; shift ;;
         -W|--big-webp-deepscan) export BIG_WEBP_DEEPSCAN=true; shift ;;
         --dry-run)          export DRY_RUN_MODE=true; shift ;;
+        --dbg-env-info)     print_dbg_env_info "$SCRIPT_DIR"; exit 0 ;;
         -h|--help)          show_help; exit 0 ;;
         *)                  echo "Unknown option: $1"; show_help; exit 1 ;;
     esac

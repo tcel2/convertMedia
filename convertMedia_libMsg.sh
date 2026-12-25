@@ -31,6 +31,7 @@ show_help() {
     echo -e "  ${CLR_CYAN}--no-tts${CLR_RESET}                Disable Termux TTS spoken notification after runs >${TTS_MIN_DURATION:-10}s."
     echo -e "  ${CLR_CYAN}--keep-all${CLR_RESET}              Keep BOTH WebP and AVIF files side-by-side if they both beat the original size."
     echo -e "  ${CLR_CYAN}--patch-self${CLR_RESET}            Invoke patch_self.sh in the script directory (passes any extra args through)."
+    echo -e "  ${CLR_CYAN}--dbg-env-info${CLR_RESET}          Print detailed runtime, terminal, and dependency version diagnostics."
     echo -e "  ${CLR_CYAN}-h, --help${CLR_RESET}              Show this help menu."
 }
 
